@@ -1,0 +1,2414 @@
+{
+  "audit_name": "Phase 4.6A Anchored Center Model Robustness & Sensitivity Audit",
+  "checkpoint_evaluated": "C:\\Users\\HP\\Downloads\\Cyclone.ai SIH Project-20260923T100149Z-1-001\\Cyclone.ai SIH Project\\backend\\models\\center_detector\\anchored_best_candidate.pt",
+  "checkpoint_bytes": 45131907,
+  "total_test_samples": 2168,
+  "baseline_metrics": {
+    "exp_id": "baseline",
+    "magnitude_deg": 0.0,
+    "direction": "exact_anchor",
+    "perturbation_d_lat": 0.0,
+    "perturbation_d_lon": 0.0,
+    "overall": {
+      "mean_error_km": 92.8,
+      "median_error_km": 58.89,
+      "p25_error_km": 37.73,
+      "p75_error_km": 94.59,
+      "min_error_km": 3.3,
+      "max_error_km": 2948.55,
+      "lat_mae_deg": 0.4499,
+      "lon_mae_deg": 0.6776,
+      "mean_delta_km": 0.0,
+      "median_delta_km": 0.0,
+      "mean_rel_degradation_pct": 0.0,
+      "median_rel_degradation_pct": 0.0
+    },
+    "time_gap_stratified": {
+      "dt <= 3 hours": {
+        "sample_count": 1640,
+        "mean_error_km": 52.93,
+        "median_error_km": 50.72,
+        "mean_delta_km": 0.0,
+        "median_delta_km": 0.0,
+        "mean_rel_degradation_pct": 0.0
+      },
+      "3 < dt <= 6 hours": {
+        "sample_count": 0,
+        "mean_error_km": 0.0,
+        "median_error_km": 0.0,
+        "mean_delta_km": 0.0,
+        "median_delta_km": 0.0,
+        "mean_rel_degradation_pct": 0.0
+      },
+      "6 < dt <= 12 hours": {
+        "sample_count": 34,
+        "mean_error_km": 150.88,
+        "median_error_km": 139.44,
+        "mean_delta_km": 0.0,
+        "median_delta_km": 0.0,
+        "mean_rel_degradation_pct": 0.0
+      },
+      "12 < dt <= 24 hours": {
+        "sample_count": 482,
+        "mean_error_km": 202.33,
+        "median_error_km": 184.09,
+        "mean_delta_km": 0.0,
+        "median_delta_km": 0.0,
+        "mean_rel_degradation_pct": 0.0
+      },
+      "dt > 24 hours": {
+        "sample_count": 12,
+        "mean_error_km": 977.73,
+        "median_error_km": 656.05,
+        "mean_delta_km": 0.0,
+        "median_delta_km": 0.0,
+        "mean_rel_degradation_pct": 0.0
+      }
+    },
+    "sanity": {
+      "mean_pred_movement_km": 110.26,
+      "median_pred_movement_km": 88.59,
+      "nan_inf_count": 0,
+      "raw_lon_outside_count": 0
+    }
+  },
+  "magnitude_aggregated_summary": {
+    "0.1deg": {
+      "tested_directions_count": 6,
+      "average_mde_km": 93.78,
+      "min_mde_km": 90.57,
+      "max_mde_km": 96.26,
+      "average_median_km": 60.49,
+      "average_delta_increase_km": 0.98,
+      "average_rel_degradation_pct": 5.14,
+      "approx_geographic_scale": {
+        "mean_lat_dist_km": 11.12,
+        "mean_lon_dist_km": 10.25,
+        "mean_diag_dist_km": 15.13
+      }
+    },
+    "0.25deg": {
+      "tested_directions_count": 6,
+      "average_mde_km": 98.75,
+      "min_mde_km": 89.85,
+      "max_mde_km": 103.43,
+      "average_median_km": 66.9,
+      "average_delta_increase_km": 5.95,
+      "average_rel_degradation_pct": 26.62,
+      "approx_geographic_scale": {
+        "mean_lat_dist_km": 27.8,
+        "mean_lon_dist_km": 25.63,
+        "mean_diag_dist_km": 37.82
+      }
+    },
+    "0.5deg": {
+      "tested_directions_count": 6,
+      "average_mde_km": 114.11,
+      "min_mde_km": 95.3,
+      "max_mde_km": 126.85,
+      "average_median_km": 85.26,
+      "average_delta_increase_km": 21.32,
+      "average_rel_degradation_pct": 79.83,
+      "approx_geographic_scale": {
+        "mean_lat_dist_km": 55.6,
+        "mean_lon_dist_km": 51.26,
+        "mean_diag_dist_km": 75.6
+      }
+    },
+    "1.0deg": {
+      "tested_directions_count": 6,
+      "average_mde_km": 158.72,
+      "min_mde_km": 125.04,
+      "max_mde_km": 189.04,
+      "average_median_km": 136.88,
+      "average_delta_increase_km": 65.92,
+      "average_rel_degradation_pct": 209.77,
+      "approx_geographic_scale": {
+        "mean_lat_dist_km": 111.19,
+        "mean_lon_dist_km": 102.52,
+        "mean_diag_dist_km": 151.08
+      }
+    }
+  },
+  "geographic_perturbation_scales": {
+    "0.1": {
+      "mean_lat_dist_km": 11.12,
+      "mean_lon_dist_km": 10.25,
+      "mean_diag_dist_km": 15.13
+    },
+    "0.25": {
+      "mean_lat_dist_km": 27.8,
+      "mean_lon_dist_km": 25.63,
+      "mean_diag_dist_km": 37.82
+    },
+    "0.5": {
+      "mean_lat_dist_km": 55.6,
+      "mean_lon_dist_km": 51.26,
+      "mean_diag_dist_km": 75.6
+    },
+    "1.0": {
+      "mean_lat_dist_km": 111.19,
+      "mean_lon_dist_km": 102.52,
+      "mean_diag_dist_km": 151.08
+    }
+  },
+  "all_experiment_configurations": {
+    "baseline": {
+      "exp_id": "baseline",
+      "magnitude_deg": 0.0,
+      "direction": "exact_anchor",
+      "perturbation_d_lat": 0.0,
+      "perturbation_d_lon": 0.0,
+      "overall": {
+        "mean_error_km": 92.8,
+        "median_error_km": 58.89,
+        "p25_error_km": 37.73,
+        "p75_error_km": 94.59,
+        "min_error_km": 3.3,
+        "max_error_km": 2948.55,
+        "lat_mae_deg": 0.4499,
+        "lon_mae_deg": 0.6776,
+        "mean_delta_km": 0.0,
+        "median_delta_km": 0.0,
+        "mean_rel_degradation_pct": 0.0,
+        "median_rel_degradation_pct": 0.0
+      },
+      "time_gap_stratified": {
+        "dt <= 3 hours": {
+          "sample_count": 1640,
+          "mean_error_km": 52.93,
+          "median_error_km": 50.72,
+          "mean_delta_km": 0.0,
+          "median_delta_km": 0.0,
+          "mean_rel_degradation_pct": 0.0
+        },
+        "3 < dt <= 6 hours": {
+          "sample_count": 0,
+          "mean_error_km": 0.0,
+          "median_error_km": 0.0,
+          "mean_delta_km": 0.0,
+          "median_delta_km": 0.0,
+          "mean_rel_degradation_pct": 0.0
+        },
+        "6 < dt <= 12 hours": {
+          "sample_count": 34,
+          "mean_error_km": 150.88,
+          "median_error_km": 139.44,
+          "mean_delta_km": 0.0,
+          "median_delta_km": 0.0,
+          "mean_rel_degradation_pct": 0.0
+        },
+        "12 < dt <= 24 hours": {
+          "sample_count": 482,
+          "mean_error_km": 202.33,
+          "median_error_km": 184.09,
+          "mean_delta_km": 0.0,
+          "median_delta_km": 0.0,
+          "mean_rel_degradation_pct": 0.0
+        },
+        "dt > 24 hours": {
+          "sample_count": 12,
+          "mean_error_km": 977.73,
+          "median_error_km": 656.05,
+          "mean_delta_km": 0.0,
+          "median_delta_km": 0.0,
+          "mean_rel_degradation_pct": 0.0
+        }
+      },
+      "sanity": {
+        "mean_pred_movement_km": 110.26,
+        "median_pred_movement_km": 88.59,
+        "nan_inf_count": 0,
+        "raw_lon_outside_count": 0
+      }
+    },
+    "mag_0.1deg_+lat": {
+      "exp_id": "mag_0.1deg_+lat",
+      "magnitude_deg": 0.1,
+      "direction": "+lat",
+      "perturbation_d_lat": 0.1,
+      "perturbation_d_lon": 0.0,
+      "overall": {
+        "mean_error_km": 95.99,
+        "median_error_km": 64.09,
+        "p25_error_km": 42.85,
+        "p75_error_km": 98.38,
+        "min_error_km": 1.7,
+        "max_error_km": 2938.26,
+        "lat_mae_deg": 0.4914,
+        "lon_mae_deg": 0.6774,
+        "mean_delta_km": 3.19,
+        "median_delta_km": 4.74,
+        "mean_rel_degradation_pct": 10.2,
+        "median_rel_degradation_pct": 6.8
+      },
+      "time_gap_stratified": {
+        "dt <= 3 hours": {
+          "sample_count": 1640,
+          "mean_error_km": 57.69,
+          "median_error_km": 55.81,
+          "mean_delta_km": 4.77,
+          "median_delta_km": 6.42,
+          "mean_rel_degradation_pct": 13.72
+        },
+        "3 < dt <= 6 hours": {
+          "sample_count": 0,
+          "mean_error_km": 0.0,
+          "median_error_km": 0.0,
+          "mean_delta_km": 0.0,
+          "median_delta_km": 0.0,
+          "mean_rel_degradation_pct": 0.0
+        },
+        "6 < dt <= 12 hours": {
+          "sample_count": 34,
+          "mean_error_km": 148.73,
+          "median_error_km": 137.67,
+          "mean_delta_km": -2.15,
+          "median_delta_km": -1.77,
+          "mean_rel_degradation_pct": 0.42
+        },
+        "12 < dt <= 24 hours": {
+          "sample_count": 482,
+          "mean_error_km": 200.7,
+          "median_error_km": 180.34,
+          "mean_delta_km": -1.64,
+          "median_delta_km": -2.5,
+          "mean_rel_degradation_pct": -0.77
+        },
+        "dt > 24 hours": {
+          "sample_count": 12,
+          "mean_error_km": 974.6,
+          "median_error_km": 650.59,
+          "mean_delta_km": -3.13,
+          "median_delta_km": -5.47,
+          "mean_rel_degradation_pct": -1.2
+        }
+      },
+      "sanity": {
+        "mean_pred_movement_km": 110.19,
+        "median_pred_movement_km": 88.52,
+        "nan_inf_count": 0,
+        "raw_lon_outside_count": 0
+      }
+    },
+    "mag_0.1deg_-lat": {
+      "exp_id": "mag_0.1deg_-lat",
+      "magnitude_deg": 0.1,
+      "direction": "-lat",
+      "perturbation_d_lat": -0.1,
+      "perturbation_d_lon": 0.0,
+      "overall": {
+        "mean_error_km": 91.2,
+        "median_error_km": 56.81,
+        "p25_error_km": 33.4,
+        "p75_error_km": 92.96,
+        "min_error_km": 0.68,
+        "max_error_km": 2958.86,
+        "lat_mae_deg": 0.4277,
+        "lon_mae_deg": 0.6777,
+        "mean_delta_km": -1.6,
+        "median_delta_km": -2.22,
+        "mean_rel_degradation_pct": -1.82,
+        "median_rel_degradation_pct": -3.02
+      },
+      "time_gap_stratified": {
+        "dt <= 3 hours": {
+          "sample_count": 1640,
+          "mean_error_km": 50.06,
+          "median_error_km": 46.03,
+          "mean_delta_km": -2.86,
+          "median_delta_km": -3.82,
+          "mean_rel_degradation_pct": -3.03
+        },
+        "3 < dt <= 6 hours": {
+          "sample_count": 0,
+          "mean_error_km": 0.0,
+          "median_error_km": 0.0,
+          "mean_delta_km": 0.0,
+          "median_delta_km": 0.0,
+          "mean_rel_degradation_pct": 0.0
+        },
+        "6 < dt <= 12 hours": {
+          "sample_count": 34,
+          "mean_error_km": 153.9,
+          "median_error_km": 142.06,
+          "mean_delta_km": 3.02,
+          "median_delta_km": 2.62,
+          "mean_rel_degradation_pct": 1.52
+        },
+        "12 < dt <= 24 hours": {
+          "sample_count": 482,
+          "mean_error_km": 204.57,
+          "median_error_km": 187.51,
+          "mean_delta_km": 2.24,
+          "median_delta_km": 3.46,
+          "mean_rel_degradation_pct": 1.96
+        },
+        "dt > 24 hours": {
+          "sample_count": 12,
+          "mean_error_km": 980.96,
+          "median_error_km": 661.67,
+          "mean_delta_km": 3.23,
+          "median_delta_km": 5.61,
+          "mean_rel_degradation_pct": 1.23
+        }
+      },
+      "sanity": {
+        "mean_pred_movement_km": 110.33,
+        "median_pred_movement_km": 88.66,
+        "nan_inf_count": 0,
+        "raw_lon_outside_count": 0
+      }
+    },
+    "mag_0.1deg_+lon": {
+      "exp_id": "mag_0.1deg_+lon",
+      "magnitude_deg": 0.1,
+      "direction": "+lon",
+      "perturbation_d_lat": 0.0,
+      "perturbation_d_lon": 0.1,
+      "overall": {
+        "mean_error_km": 90.57,
+        "median_error_km": 54.88,
+        "p25_error_km": 35.24,
+        "p75_error_km": 90.79,
+        "min_error_km": 0.68,
+        "max_error_km": 2944.53,
+        "lat_mae_deg": 0.4499,
+        "lon_mae_deg": 0.6499,
+        "mean_delta_km": -2.23,
+        "median_delta_km": -4.5,
+        "mean_rel_degradation_pct": -2.52,
+        "median_rel_degradation_pct": -5.66
+      },
+      "time_gap_stratified": {
+        "dt <= 3 hours": {
+          "sample_count": 1640,
+          "mean_error_km": 49.57,
+          "median_error_km": 47.19,
+          "mean_delta_km": -3.36,
+          "median_delta_km": -5.76,
+          "mean_rel_degradation_pct": -3.73
+        },
+        "3 < dt <= 6 hours": {
+          "sample_count": 0,
+          "mean_error_km": 0.0,
+          "median_error_km": 0.0,
+          "mean_delta_km": 0.0,
+          "median_delta_km": 0.0,
+          "mean_rel_degradation_pct": 0.0
+        },
+        "6 < dt <= 12 hours": {
+          "sample_count": 34,
+          "mean_error_km": 147.33,
+          "median_error_km": 129.12,
+          "mean_delta_km": -3.55,
+          "median_delta_km": -4.86,
+          "mean_rel_degradation_pct": -4.05
+        },
+        "12 < dt <= 24 hours": {
+          "sample_count": 482,
+          "mean_error_km": 203.9,
+          "median_error_km": 184.59,
+          "mean_delta_km": 1.57,
+          "median_delta_km": 4.7,
+          "mean_rel_degradation_pct": 1.64
+        },
+        "dt > 24 hours": {
+          "sample_count": 12,
+          "mean_error_km": 981.38,
+          "median_error_km": 665.17,
+          "mean_delta_km": 3.66,
+          "median_delta_km": 5.9,
+          "mean_rel_degradation_pct": 1.06
+        }
+      },
+      "sanity": {
+        "mean_pred_movement_km": 110.27,
+        "median_pred_movement_km": 88.6,
+        "nan_inf_count": 0,
+        "raw_lon_outside_count": 0
+      }
+    },
+    "mag_0.1deg_-lon": {
+      "exp_id": "mag_0.1deg_-lon",
+      "magnitude_deg": 0.1,
+      "direction": "-lon",
+      "perturbation_d_lat": 0.0,
+      "perturbation_d_lon": -0.1,
+      "overall": {
+        "mean_error_km": 96.26,
+        "median_error_km": 64.36,
+        "p25_error_km": 40.82,
+        "p75_error_km": 100.5,
+        "min_error_km": 1.86,
+        "max_error_km": 2952.6,
+        "lat_mae_deg": 0.4499,
+        "lon_mae_deg": 0.7185,
+        "mean_delta_km": 3.47,
+        "median_delta_km": 6.46,
+        "mean_rel_degradation_pct": 9.69,
+        "median_rel_degradation_pct": 8.7
+      },
+      "time_gap_stratified": {
+        "dt <= 3 hours": {
+          "sample_count": 1640,
+          "mean_error_km": 57.81,
+          "median_error_km": 55.9,
+          "mean_delta_km": 4.88,
+          "median_delta_km": 7.42,
+          "mean_rel_degradation_pct": 12.97
+        },
+        "3 < dt <= 6 hours": {
+          "sample_count": 0,
+          "mean_error_km": 0.0,
+          "median_error_km": 0.0,
+          "mean_delta_km": 0.0,
+          "median_delta_km": 0.0,
+          "mean_rel_degradation_pct": 0.0
+        },
+        "6 < dt <= 12 hours": {
+          "sample_count": 34,
+          "mean_error_km": 154.85,
+          "median_error_km": 149.78,
+          "mean_delta_km": 3.97,
+          "median_delta_km": 6.09,
+          "mean_rel_degradation_pct": 4.67
+        },
+        "12 < dt <= 24 hours": {
+          "sample_count": 482,
+          "mean_error_km": 201.12,
+          "median_error_km": 186.38,
+          "mean_delta_km": -1.22,
+          "median_delta_km": -3.27,
+          "mean_rel_degradation_pct": -0.84
+        },
+        "dt > 24 hours": {
+          "sample_count": 12,
+          "mean_error_km": 974.21,
+          "median_error_km": 646.97,
+          "mean_delta_km": -3.51,
+          "median_delta_km": -5.55,
+          "mean_rel_degradation_pct": -0.98
+        }
+      },
+      "sanity": {
+        "mean_pred_movement_km": 110.26,
+        "median_pred_movement_km": 88.59,
+        "nan_inf_count": 0,
+        "raw_lon_outside_count": 0
+      }
+    },
+    "mag_0.1deg_+lat_+lon": {
+      "exp_id": "mag_0.1deg_+lat_+lon",
+      "magnitude_deg": 0.1,
+      "direction": "+lat_+lon",
+      "perturbation_d_lat": 0.1,
+      "perturbation_d_lon": 0.1,
+      "overall": {
+        "mean_error_km": 93.9,
+        "median_error_km": 60.76,
+        "p25_error_km": 40.6,
+        "p75_error_km": 93.94,
+        "min_error_km": 1.39,
+        "max_error_km": 2934.23,
+        "lat_mae_deg": 0.4914,
+        "lon_mae_deg": 0.6499,
+        "mean_delta_km": 1.1,
+        "median_delta_km": 1.01,
+        "mean_rel_degradation_pct": 7.66,
+        "median_rel_degradation_pct": 1.19
+      },
+      "time_gap_stratified": {
+        "dt <= 3 hours": {
+          "sample_count": 1640,
+          "mean_error_km": 54.51,
+          "median_error_km": 52.98,
+          "mean_delta_km": 1.59,
+          "median_delta_km": 1.3,
+          "mean_rel_degradation_pct": 9.92
+        },
+        "3 < dt <= 6 hours": {
+          "sample_count": 0,
+          "mean_error_km": 0.0,
+          "median_error_km": 0.0,
+          "mean_delta_km": 0.0,
+          "median_delta_km": 0.0,
+          "mean_rel_degradation_pct": 0.0
+        },
+        "6 < dt <= 12 hours": {
+          "sample_count": 34,
+          "mean_error_km": 145.24,
+          "median_error_km": 127.22,
+          "mean_delta_km": -5.64,
+          "median_delta_km": -10.88,
+          "mean_rel_degradation_pct": -3.14
+        },
+        "12 < dt <= 24 hours": {
+          "sample_count": 482,
+          "mean_error_km": 202.26,
+          "median_error_km": 184.83,
+          "mean_delta_km": -0.07,
+          "median_delta_km": 0.78,
+          "mean_rel_degradation_pct": 0.92
+        },
+        "dt > 24 hours": {
+          "sample_count": 12,
+          "mean_error_km": 978.31,
+          "median_error_km": 659.78,
+          "mean_delta_km": 0.58,
+          "median_delta_km": 3.55,
+          "mean_rel_degradation_pct": -0.12
+        }
+      },
+      "sanity": {
+        "mean_pred_movement_km": 110.2,
+        "median_pred_movement_km": 88.53,
+        "nan_inf_count": 0,
+        "raw_lon_outside_count": 0
+      }
+    },
+    "mag_0.1deg_-lat_-lon": {
+      "exp_id": "mag_0.1deg_-lat_-lon",
+      "magnitude_deg": 0.1,
+      "direction": "-lat_-lon",
+      "perturbation_d_lat": -0.1,
+      "perturbation_d_lon": -0.1,
+      "overall": {
+        "mean_error_km": 94.78,
+        "median_error_km": 62.03,
+        "p25_error_km": 37.05,
+        "p75_error_km": 99.99,
+        "min_error_km": 1.53,
+        "max_error_km": 2962.89,
+        "lat_mae_deg": 0.4277,
+        "lon_mae_deg": 0.7187,
+        "mean_delta_km": 1.98,
+        "median_delta_km": 3.94,
+        "mean_rel_degradation_pct": 7.65,
+        "median_rel_degradation_pct": 4.14
+      },
+      "time_gap_stratified": {
+        "dt <= 3 hours": {
+          "sample_count": 1640,
+          "mean_error_km": 55.1,
+          "median_error_km": 51.08,
+          "mean_delta_km": 2.17,
+          "median_delta_km": 4.27,
+          "mean_rel_degradation_pct": 9.66
+        },
+        "3 < dt <= 6 hours": {
+          "sample_count": 0,
+          "mean_error_km": 0.0,
+          "median_error_km": 0.0,
+          "mean_delta_km": 0.0,
+          "median_delta_km": 0.0,
+          "mean_rel_degradation_pct": 0.0
+        },
+        "6 < dt <= 12 hours": {
+          "sample_count": 34,
+          "mean_error_km": 157.79,
+          "median_error_km": 152.24,
+          "mean_delta_km": 6.91,
+          "median_delta_km": 11.67,
+          "mean_rel_degradation_pct": 6.25
+        },
+        "12 < dt <= 24 hours": {
+          "sample_count": 482,
+          "mean_error_km": 203.37,
+          "median_error_km": 185.84,
+          "mean_delta_km": 1.04,
+          "median_delta_km": 1.72,
+          "mean_rel_degradation_pct": 1.1
+        },
+        "dt > 24 hours": {
+          "sample_count": 12,
+          "mean_error_km": 977.49,
+          "median_error_km": 652.66,
+          "mean_delta_km": -0.24,
+          "median_delta_km": -3.31,
+          "mean_rel_degradation_pct": 0.26
+        }
+      },
+      "sanity": {
+        "mean_pred_movement_km": 110.33,
+        "median_pred_movement_km": 88.65,
+        "nan_inf_count": 0,
+        "raw_lon_outside_count": 0
+      }
+    },
+    "mag_0.25deg_+lat": {
+      "exp_id": "mag_0.25deg_+lat",
+      "magnitude_deg": 0.25,
+      "direction": "+lat",
+      "perturbation_d_lat": 0.25,
+      "perturbation_d_lon": 0.0,
+      "overall": {
+        "mean_error_km": 103.23,
+        "median_error_km": 74.82,
+        "p25_error_km": 52.36,
+        "p75_error_km": 106.65,
+        "min_error_km": 3.28,
+        "max_error_km": 2922.83,
+        "lat_mae_deg": 0.5777,
+        "lon_mae_deg": 0.6771,
+        "mean_delta_km": 10.43,
+        "median_delta_km": 14.73,
+        "mean_rel_degradation_pct": 35.9,
+        "median_rel_degradation_pct": 24.17
+      },
+      "time_gap_stratified": {
+        "dt <= 3 hours": {
+          "sample_count": 1640,
+          "mean_error_km": 67.71,
+          "median_error_km": 67.95,
+          "mean_delta_km": 14.79,
+          "median_delta_km": 18.68,
+          "mean_rel_degradation_pct": 47.36
+        },
+        "3 < dt <= 6 hours": {
+          "sample_count": 0,
+          "mean_error_km": 0.0,
+          "median_error_km": 0.0,
+          "mean_delta_km": 0.0,
+          "median_delta_km": 0.0,
+          "mean_rel_degradation_pct": 0.0
+        },
+        "6 < dt <= 12 hours": {
+          "sample_count": 34,
+          "mean_error_km": 146.83,
+          "median_error_km": 129.3,
+          "mean_delta_km": -4.05,
+          "median_delta_km": -2.76,
+          "mean_rel_degradation_pct": 3.66
+        },
+        "12 < dt <= 24 hours": {
+          "sample_count": 482,
+          "mean_error_km": 199.41,
+          "median_error_km": 180.56,
+          "mean_delta_km": -2.92,
+          "median_delta_km": -4.85,
+          "mean_rel_degradation_pct": 0.15
+        },
+        "dt > 24 hours": {
+          "sample_count": 12,
+          "mean_error_km": 970.11,
+          "median_error_km": 642.68,
+          "mean_delta_km": -7.61,
+          "median_delta_km": -13.37,
+          "mean_rel_degradation_pct": -2.96
+        }
+      },
+      "sanity": {
+        "mean_pred_movement_km": 110.09,
+        "median_pred_movement_km": 88.41,
+        "nan_inf_count": 0,
+        "raw_lon_outside_count": 0
+      }
+    },
+    "mag_0.25deg_-lat": {
+      "exp_id": "mag_0.25deg_-lat",
+      "magnitude_deg": 0.25,
+      "direction": "-lat",
+      "perturbation_d_lat": -0.25,
+      "perturbation_d_lon": 0.0,
+      "overall": {
+        "mean_error_km": 92.11,
+        "median_error_km": 55.22,
+        "p25_error_km": 33.06,
+        "p75_error_km": 94.34,
+        "min_error_km": 1.61,
+        "max_error_km": 2974.32,
+        "lat_mae_deg": 0.4376,
+        "lon_mae_deg": 0.678,
+        "mean_delta_km": -0.68,
+        "median_delta_km": -1.5,
+        "mean_rel_degradation_pct": 8.42,
+        "median_rel_degradation_pct": -1.62
+      },
+      "time_gap_stratified": {
+        "dt <= 3 hours": {
+          "sample_count": 1640,
+          "mean_error_km": 49.82,
+          "median_error_km": 44.46,
+          "mean_delta_km": -3.11,
+          "median_delta_km": -4.74,
+          "mean_rel_degradation_pct": 9.08
+        },
+        "3 < dt <= 6 hours": {
+          "sample_count": 0,
+          "mean_error_km": 0.0,
+          "median_error_km": 0.0,
+          "mean_delta_km": 0.0,
+          "median_delta_km": 0.0,
+          "mean_rel_degradation_pct": 0.0
+        },
+        "6 < dt <= 12 hours": {
+          "sample_count": 34,
+          "mean_error_km": 160.21,
+          "median_error_km": 147.1,
+          "mean_delta_km": 9.33,
+          "median_delta_km": 10.13,
+          "mean_rel_degradation_pct": 7.79
+        },
+        "12 < dt <= 24 hours": {
+          "sample_count": 482,
+          "mean_error_km": 208.98,
+          "median_error_km": 194.46,
+          "mean_delta_km": 6.65,
+          "median_delta_km": 9.6,
+          "mean_rel_degradation_pct": 6.32
+        },
+        "dt > 24 hours": {
+          "sample_count": 12,
+          "mean_error_km": 986.0,
+          "median_error_km": 670.36,
+          "mean_delta_km": 8.28,
+          "median_delta_km": 14.31,
+          "mean_rel_degradation_pct": 3.11
+        }
+      },
+      "sanity": {
+        "mean_pred_movement_km": 110.44,
+        "median_pred_movement_km": 88.71,
+        "nan_inf_count": 0,
+        "raw_lon_outside_count": 0
+      }
+    },
+    "mag_0.25deg_+lon": {
+      "exp_id": "mag_0.25deg_+lon",
+      "magnitude_deg": 0.25,
+      "direction": "+lon",
+      "perturbation_d_lat": 0.0,
+      "perturbation_d_lon": 0.25,
+      "overall": {
+        "mean_error_km": 89.85,
+        "median_error_km": 52.77,
+        "p25_error_km": 34.25,
+        "p75_error_km": 87.9,
+        "min_error_km": 0.63,
+        "max_error_km": 2938.55,
+        "lat_mae_deg": 0.45,
+        "lon_mae_deg": 0.6411,
+        "mean_delta_km": -2.94,
+        "median_delta_km": -6.26,
+        "mean_rel_degradation_pct": 5.63,
+        "median_rel_degradation_pct": -6.54
+      },
+      "time_gap_stratified": {
+        "dt <= 3 hours": {
+          "sample_count": 1640,
+          "mean_error_km": 47.78,
+          "median_error_km": 43.63,
+          "mean_delta_km": -5.15,
+          "median_delta_km": -9.39,
+          "mean_rel_degradation_pct": 5.89
+        },
+        "3 < dt <= 6 hours": {
+          "sample_count": 0,
+          "mean_error_km": 0.0,
+          "median_error_km": 0.0,
+          "mean_delta_km": 0.0,
+          "median_delta_km": 0.0,
+          "mean_rel_degradation_pct": 0.0
+        },
+        "6 < dt <= 12 hours": {
+          "sample_count": 34,
+          "mean_error_km": 142.94,
+          "median_error_km": 113.71,
+          "mean_delta_km": -7.93,
+          "median_delta_km": -9.11,
+          "mean_rel_degradation_pct": -8.47
+        },
+        "12 < dt <= 24 hours": {
+          "sample_count": 482,
+          "mean_error_km": 206.93,
+          "median_error_km": 187.73,
+          "mean_delta_km": 4.59,
+          "median_delta_km": 12.97,
+          "mean_rel_degradation_pct": 5.81
+        },
+        "dt > 24 hours": {
+          "sample_count": 12,
+          "mean_error_km": 987.13,
+          "median_error_km": 678.93,
+          "mean_delta_km": 9.4,
+          "median_delta_km": 15.37,
+          "mean_rel_degradation_pct": 2.79
+        }
+      },
+      "sanity": {
+        "mean_pred_movement_km": 110.28,
+        "median_pred_movement_km": 88.61,
+        "nan_inf_count": 0,
+        "raw_lon_outside_count": 0
+      }
+    },
+    "mag_0.25deg_-lon": {
+      "exp_id": "mag_0.25deg_-lon",
+      "magnitude_deg": 0.25,
+      "direction": "-lon",
+      "perturbation_d_lat": 0.0,
+      "perturbation_d_lon": -0.25,
+      "overall": {
+        "mean_error_km": 103.43,
+        "median_error_km": 74.37,
+        "p25_error_km": 48.99,
+        "p75_error_km": 109.77,
+        "min_error_km": 3.62,
+        "max_error_km": 2958.72,
+        "lat_mae_deg": 0.4498,
+        "lon_mae_deg": 0.8017,
+        "mean_delta_km": 10.63,
+        "median_delta_km": 18.25,
+        "mean_rel_degradation_pct": 32.98,
+        "median_rel_degradation_pct": 25.16
+      },
+      "time_gap_stratified": {
+        "dt <= 3 hours": {
+          "sample_count": 1640,
+          "mean_error_km": 67.51,
+          "median_error_km": 64.32,
+          "mean_delta_km": 14.58,
+          "median_delta_km": 20.18,
+          "mean_rel_degradation_pct": 43.64
+        },
+        "3 < dt <= 6 hours": {
+          "sample_count": 0,
+          "mean_error_km": 0.0,
+          "median_error_km": 0.0,
+          "mean_delta_km": 0.0,
+          "median_delta_km": 0.0,
+          "mean_rel_degradation_pct": 0.0
+        },
+        "6 < dt <= 12 hours": {
+          "sample_count": 34,
+          "mean_error_km": 161.52,
+          "median_error_km": 164.57,
+          "mean_delta_km": 10.64,
+          "median_delta_km": 16.8,
+          "mean_rel_degradation_pct": 12.66
+        },
+        "12 < dt <= 24 hours": {
+          "sample_count": 482,
+          "mean_error_km": 199.98,
+          "median_error_km": 183.06,
+          "mean_delta_km": -2.35,
+          "median_delta_km": -7.64,
+          "mean_rel_degradation_pct": -0.97
+        },
+        "dt > 24 hours": {
+          "sample_count": 12,
+          "mean_error_km": 969.23,
+          "median_error_km": 633.43,
+          "mean_delta_km": -8.5,
+          "median_delta_km": -13.18,
+          "mean_rel_degradation_pct": -2.31
+        }
+      },
+      "sanity": {
+        "mean_pred_movement_km": 110.25,
+        "median_pred_movement_km": 88.58,
+        "nan_inf_count": 0,
+        "raw_lon_outside_count": 0
+      }
+    },
+    "mag_0.25deg_+lat_+lon": {
+      "exp_id": "mag_0.25deg_+lat_+lon",
+      "magnitude_deg": 0.25,
+      "direction": "+lat_+lon",
+      "perturbation_d_lat": 0.25,
+      "perturbation_d_lon": 0.25,
+      "overall": {
+        "mean_error_km": 100.82,
+        "median_error_km": 70.93,
+        "p25_error_km": 49.59,
+        "p75_error_km": 101.83,
+        "min_error_km": 0.8,
+        "max_error_km": 2912.75,
+        "lat_mae_deg": 0.5778,
+        "lon_mae_deg": 0.6411,
+        "mean_delta_km": 8.02,
+        "median_delta_km": 11.43,
+        "mean_rel_degradation_pct": 38.67,
+        "median_rel_degradation_pct": 13.77
+      },
+      "time_gap_stratified": {
+        "dt <= 3 hours": {
+          "sample_count": 1640,
+          "mean_error_km": 63.31,
+          "median_error_km": 62.03,
+          "mean_delta_km": 10.39,
+          "median_delta_km": 12.45,
+          "mean_rel_degradation_pct": 49.55
+        },
+        "3 < dt <= 6 hours": {
+          "sample_count": 0,
+          "mean_error_km": 0.0,
+          "median_error_km": 0.0,
+          "mean_delta_km": 0.0,
+          "median_delta_km": 0.0,
+          "mean_rel_degradation_pct": 0.0
+        },
+        "6 < dt <= 12 hours": {
+          "sample_count": 34,
+          "mean_error_km": 139.5,
+          "median_error_km": 117.33,
+          "mean_delta_km": -11.37,
+          "median_delta_km": -25.25,
+          "mean_rel_degradation_pct": -1.28
+        },
+        "12 < dt <= 24 hours": {
+          "sample_count": 482,
+          "mean_error_km": 203.8,
+          "median_error_km": 191.52,
+          "mean_delta_km": 1.47,
+          "median_delta_km": 5.0,
+          "mean_rel_degradation_pct": 5.44
+        },
+        "dt > 24 hours": {
+          "sample_count": 12,
+          "mean_error_km": 979.89,
+          "median_error_km": 665.99,
+          "mean_delta_km": 2.16,
+          "median_delta_km": 9.35,
+          "mean_rel_degradation_pct": 0.01
+        }
+      },
+      "sanity": {
+        "mean_pred_movement_km": 110.1,
+        "median_pred_movement_km": 88.42,
+        "nan_inf_count": 0,
+        "raw_lon_outside_count": 0
+      }
+    },
+    "mag_0.25deg_-lat_-lon": {
+      "exp_id": "mag_0.25deg_-lat_-lon",
+      "magnitude_deg": 0.25,
+      "direction": "-lat_-lon",
+      "perturbation_d_lat": -0.25,
+      "perturbation_d_lon": -0.25,
+      "overall": {
+        "mean_error_km": 103.06,
+        "median_error_km": 73.3,
+        "p25_error_km": 44.58,
+        "p75_error_km": 110.65,
+        "min_error_km": 2.01,
+        "max_error_km": 2984.42,
+        "lat_mae_deg": 0.4376,
+        "lon_mae_deg": 0.8026,
+        "mean_delta_km": 10.26,
+        "median_delta_km": 16.45,
+        "mean_rel_degradation_pct": 38.12,
+        "median_rel_degradation_pct": 19.85
+      },
+      "time_gap_stratified": {
+        "dt <= 3 hours": {
+          "sample_count": 1640,
+          "mean_error_km": 64.82,
+          "median_error_km": 59.7,
+          "mean_delta_km": 11.89,
+          "median_delta_km": 17.42,
+          "mean_rel_degradation_pct": 48.42
+        },
+        "3 < dt <= 6 hours": {
+          "sample_count": 0,
+          "mean_error_km": 0.0,
+          "median_error_km": 0.0,
+          "mean_delta_km": 0.0,
+          "median_delta_km": 0.0,
+          "mean_rel_degradation_pct": 0.0
+        },
+        "6 < dt <= 12 hours": {
+          "sample_count": 34,
+          "mean_error_km": 169.92,
+          "median_error_km": 172.26,
+          "mean_delta_km": 19.05,
+          "median_delta_km": 30.31,
+          "mean_rel_degradation_pct": 19.57
+        },
+        "12 < dt <= 24 hours": {
+          "sample_count": 482,
+          "mean_error_km": 206.69,
+          "median_error_km": 192.04,
+          "mean_delta_km": 4.36,
+          "median_delta_km": 8.9,
+          "mean_rel_degradation_pct": 5.32
+        },
+        "dt > 24 hours": {
+          "sample_count": 12,
+          "mean_error_km": 977.73,
+          "median_error_km": 648.23,
+          "mean_delta_km": 0.0,
+          "median_delta_km": -7.79,
+          "mean_rel_degradation_pct": 0.88
+        }
+      },
+      "sanity": {
+        "mean_pred_movement_km": 110.42,
+        "median_pred_movement_km": 88.7,
+        "nan_inf_count": 0,
+        "raw_lon_outside_count": 0
+      }
+    },
+    "mag_0.5deg_+lat": {
+      "exp_id": "mag_0.5deg_+lat",
+      "magnitude_deg": 0.5,
+      "direction": "+lat",
+      "perturbation_d_lat": 0.5,
+      "perturbation_d_lon": 0.0,
+      "overall": {
+        "mean_error_km": 119.4,
+        "median_error_km": 97.19,
+        "p25_error_km": 73.29,
+        "p75_error_km": 125.17,
+        "min_error_km": 8.93,
+        "max_error_km": 2897.13,
+        "lat_mae_deg": 0.7531,
+        "lon_mae_deg": 0.6766,
+        "mean_delta_km": 26.6,
+        "median_delta_km": 36.4,
+        "mean_rel_degradation_pct": 89.09,
+        "median_rel_degradation_pct": 59.74
+      },
+      "time_gap_stratified": {
+        "dt <= 3 hours": {
+          "sample_count": 1640,
+          "mean_error_km": 88.86,
+          "median_error_km": 90.05,
+          "mean_delta_km": 35.94,
+          "median_delta_km": 42.8,
+          "mean_rel_degradation_pct": 115.87
+        },
+        "3 < dt <= 6 hours": {
+          "sample_count": 0,
+          "mean_error_km": 0.0,
+          "median_error_km": 0.0,
+          "mean_delta_km": 0.0,
+          "median_delta_km": 0.0,
+          "mean_rel_degradation_pct": 0.0
+        },
+        "6 < dt <= 12 hours": {
+          "sample_count": 34,
+          "mean_error_km": 146.74,
+          "median_error_km": 139.54,
+          "mean_delta_km": -4.14,
+          "median_delta_km": 0.1,
+          "mean_rel_degradation_pct": 13.94
+        },
+        "12 < dt <= 24 hours": {
+          "sample_count": 482,
+          "mean_error_km": 200.35,
+          "median_error_km": 180.03,
+          "mean_delta_km": -1.98,
+          "median_delta_km": -4.49,
+          "mean_rel_degradation_pct": 5.62
+        },
+        "dt > 24 hours": {
+          "sample_count": 12,
+          "mean_error_km": 963.2,
+          "median_error_km": 630.3,
+          "mean_delta_km": -14.52,
+          "median_delta_km": -25.76,
+          "mean_rel_degradation_pct": -5.75
+        }
+      },
+      "sanity": {
+        "mean_pred_movement_km": 109.92,
+        "median_pred_movement_km": 88.18,
+        "nan_inf_count": 0,
+        "raw_lon_outside_count": 0
+      }
+    },
+    "mag_0.5deg_-lat": {
+      "exp_id": "mag_0.5deg_-lat",
+      "magnitude_deg": 0.5,
+      "direction": "-lat",
+      "perturbation_d_lat": -0.5,
+      "perturbation_d_lon": 0.0,
+      "overall": {
+        "mean_error_km": 102.63,
+        "median_error_km": 66.28,
+        "p25_error_km": 43.52,
+        "p75_error_km": 107.79,
+        "min_error_km": 1.25,
+        "max_error_km": 3000.11,
+        "lat_mae_deg": 0.5738,
+        "lon_mae_deg": 0.6785,
+        "mean_delta_km": 9.83,
+        "median_delta_km": 10.25,
+        "mean_rel_degradation_pct": 48.69,
+        "median_rel_degradation_pct": 11.68
+      },
+      "time_gap_stratified": {
+        "dt <= 3 hours": {
+          "sample_count": 1640,
+          "mean_error_km": 60.4,
+          "median_error_km": 56.83,
+          "mean_delta_km": 7.47,
+          "median_delta_km": 7.02,
+          "mean_rel_degradation_pct": 58.77
+        },
+        "3 < dt <= 6 hours": {
+          "sample_count": 0,
+          "mean_error_km": 0.0,
+          "median_error_km": 0.0,
+          "mean_delta_km": 0.0,
+          "median_delta_km": 0.0,
+          "mean_rel_degradation_pct": 0.0
+        },
+        "6 < dt <= 12 hours": {
+          "sample_count": 34,
+          "mean_error_km": 174.95,
+          "median_error_km": 156.5,
+          "mean_delta_km": 24.07,
+          "median_delta_km": 31.86,
+          "mean_rel_degradation_pct": 26.57
+        },
+        "12 < dt <= 24 hours": {
+          "sample_count": 482,
+          "mean_error_km": 219.01,
+          "median_error_km": 200.57,
+          "mean_delta_km": 16.68,
+          "median_delta_km": 22.34,
+          "mean_rel_degradation_pct": 17.0
+        },
+        "dt > 24 hours": {
+          "sample_count": 12,
+          "mean_error_km": 994.92,
+          "median_error_km": 685.53,
+          "mean_delta_km": 17.19,
+          "median_delta_km": 29.48,
+          "mean_rel_degradation_pct": 6.35
+        }
+      },
+      "sanity": {
+        "mean_pred_movement_km": 110.61,
+        "median_pred_movement_km": 88.83,
+        "nan_inf_count": 0,
+        "raw_lon_outside_count": 0
+      }
+    },
+    "mag_0.5deg_+lon": {
+      "exp_id": "mag_0.5deg_+lon",
+      "magnitude_deg": 0.5,
+      "direction": "+lon",
+      "perturbation_d_lat": 0.0,
+      "perturbation_d_lon": 0.5,
+      "overall": {
+        "mean_error_km": 95.3,
+        "median_error_km": 58.87,
+        "p25_error_km": 37.63,
+        "p75_error_km": 99.77,
+        "min_error_km": 2.69,
+        "max_error_km": 2928.7,
+        "lat_mae_deg": 0.45,
+        "lon_mae_deg": 0.7019,
+        "mean_delta_km": 2.5,
+        "median_delta_km": 4.88,
+        "mean_rel_degradation_pct": 38.12,
+        "median_rel_degradation_pct": 8.4
+      },
+      "time_gap_stratified": {
+        "dt <= 3 hours": {
+          "sample_count": 1640,
+          "mean_error_km": 53.01,
+          "median_error_km": 49.45,
+          "mean_delta_km": 0.09,
+          "median_delta_km": 2.12,
+          "mean_rel_degradation_pct": 46.05
+        },
+        "3 < dt <= 6 hours": {
+          "sample_count": 0,
+          "mean_error_km": 0.0,
+          "median_error_km": 0.0,
+          "mean_delta_km": 0.0,
+          "median_delta_km": 0.0,
+          "mean_rel_degradation_pct": 0.0
+        },
+        "6 < dt <= 12 hours": {
+          "sample_count": 34,
+          "mean_error_km": 140.36,
+          "median_error_km": 100.17,
+          "mean_delta_km": -10.52,
+          "median_delta_km": -11.95,
+          "mean_rel_degradation_pct": -4.24
+        },
+        "12 < dt <= 24 hours": {
+          "sample_count": 482,
+          "mean_error_km": 213.55,
+          "median_error_km": 205.08,
+          "mean_delta_km": 11.22,
+          "median_delta_km": 29.23,
+          "mean_rel_degradation_pct": 14.94
+        },
+        "dt > 24 hours": {
+          "sample_count": 12,
+          "mean_error_km": 997.32,
+          "median_error_km": 702.03,
+          "mean_delta_km": 19.6,
+          "median_delta_km": 32.63,
+          "mean_rel_degradation_pct": 5.98
+        }
+      },
+      "sanity": {
+        "mean_pred_movement_km": 110.29,
+        "median_pred_movement_km": 88.63,
+        "nan_inf_count": 0,
+        "raw_lon_outside_count": 0
+      }
+    },
+    "mag_0.5deg_-lon": {
+      "exp_id": "mag_0.5deg_-lon",
+      "magnitude_deg": 0.5,
+      "direction": "-lon",
+      "perturbation_d_lat": 0.0,
+      "perturbation_d_lon": -0.5,
+      "overall": {
+        "mean_error_km": 118.86,
+        "median_error_km": 92.73,
+        "p25_error_km": 66.15,
+        "p75_error_km": 129.57,
+        "min_error_km": 7.67,
+        "max_error_km": 2969.05,
+        "lat_mae_deg": 0.4498,
+        "lon_mae_deg": 0.9778,
+        "mean_delta_km": 26.07,
+        "median_delta_km": 40.09,
+        "mean_rel_degradation_pct": 81.74,
+        "median_rel_degradation_pct": 57.56
+      },
+      "time_gap_stratified": {
+        "dt <= 3 hours": {
+          "sample_count": 1640,
+          "mean_error_km": 87.61,
+          "median_error_km": 84.84,
+          "mean_delta_km": 34.69,
+          "median_delta_km": 42.8,
+          "mean_rel_degradation_pct": 106.77
+        },
+        "3 < dt <= 6 hours": {
+          "sample_count": 0,
+          "mean_error_km": 0.0,
+          "median_error_km": 0.0,
+          "mean_delta_km": 0.0,
+          "median_delta_km": 0.0,
+          "mean_rel_degradation_pct": 0.0
+        },
+        "6 < dt <= 12 hours": {
+          "sample_count": 34,
+          "mean_error_km": 174.6,
+          "median_error_km": 176.92,
+          "mean_delta_km": 23.73,
+          "median_delta_km": 36.12,
+          "mean_rel_degradation_pct": 28.65
+        },
+        "12 < dt <= 24 hours": {
+          "sample_count": 482,
+          "mean_error_km": 200.29,
+          "median_error_km": 181.87,
+          "mean_delta_km": -2.04,
+          "median_delta_km": -7.55,
+          "mean_rel_degradation_pct": 2.45
+        },
+        "dt > 24 hours": {
+          "sample_count": 12,
+          "mean_error_km": 961.7,
+          "median_error_km": 611.1,
+          "mean_delta_km": -16.03,
+          "median_delta_km": -23.98,
+          "mean_rel_degradation_pct": -4.11
+        }
+      },
+      "sanity": {
+        "mean_pred_movement_km": 110.24,
+        "median_pred_movement_km": 88.56,
+        "nan_inf_count": 0,
+        "raw_lon_outside_count": 0
+      }
+    },
+    "mag_0.5deg_+lat_+lon": {
+      "exp_id": "mag_0.5deg_+lat_+lon",
+      "magnitude_deg": 0.5,
+      "direction": "+lat_+lon",
+      "perturbation_d_lat": 0.5,
+      "perturbation_d_lon": 0.5,
+      "overall": {
+        "mean_error_km": 121.63,
+        "median_error_km": 96.09,
+        "p25_error_km": 72.83,
+        "p75_error_km": 126.14,
+        "min_error_km": 8.61,
+        "max_error_km": 2877.01,
+        "lat_mae_deg": 0.7535,
+        "lon_mae_deg": 0.703,
+        "mean_delta_km": 28.84,
+        "median_delta_km": 39.66,
+        "mean_rel_degradation_pct": 110.05,
+        "median_rel_degradation_pct": 56.45
+      },
+      "time_gap_stratified": {
+        "dt <= 3 hours": {
+          "sample_count": 1640,
+          "mean_error_km": 88.78,
+          "median_error_km": 88.33,
+          "mean_delta_km": 35.86,
+          "median_delta_km": 42.68,
+          "mean_rel_degradation_pct": 139.79
+        },
+        "3 < dt <= 6 hours": {
+          "sample_count": 0,
+          "mean_error_km": 0.0,
+          "median_error_km": 0.0,
+          "mean_delta_km": 0.0,
+          "median_delta_km": 0.0,
+          "mean_rel_degradation_pct": 0.0
+        },
+        "6 < dt <= 12 hours": {
+          "sample_count": 34,
+          "mean_error_km": 136.0,
+          "median_error_km": 100.97,
+          "mean_delta_km": -14.88,
+          "median_delta_km": -41.61,
+          "mean_rel_degradation_pct": 13.13
+        },
+        "12 < dt <= 24 hours": {
+          "sample_count": 482,
+          "mean_error_km": 210.92,
+          "median_error_km": 194.83,
+          "mean_delta_km": 8.58,
+          "median_delta_km": 18.91,
+          "mean_rel_degradation_pct": 18.41
+        },
+        "dt > 24 hours": {
+          "sample_count": 12,
+          "mean_error_km": 984.58,
+          "median_error_km": 677.94,
+          "mean_delta_km": 6.85,
+          "median_delta_km": 20.19,
+          "mean_rel_degradation_pct": 1.18
+        }
+      },
+      "sanity": {
+        "mean_pred_movement_km": 109.94,
+        "median_pred_movement_km": 88.21,
+        "nan_inf_count": 0,
+        "raw_lon_outside_count": 0
+      }
+    },
+    "mag_0.5deg_-lat_-lon": {
+      "exp_id": "mag_0.5deg_-lat_-lon",
+      "magnitude_deg": 0.5,
+      "direction": "-lat_-lon",
+      "perturbation_d_lat": -0.5,
+      "perturbation_d_lon": -0.5,
+      "overall": {
+        "mean_error_km": 126.85,
+        "median_error_km": 100.38,
+        "p25_error_km": 70.49,
+        "p75_error_km": 136.48,
+        "min_error_km": 7.93,
+        "max_error_km": 3020.34,
+        "lat_mae_deg": 0.5742,
+        "lon_mae_deg": 0.9799,
+        "mean_delta_km": 34.05,
+        "median_delta_km": 46.75,
+        "mean_rel_degradation_pct": 111.27,
+        "median_rel_degradation_pct": 62.13
+      },
+      "time_gap_stratified": {
+        "dt <= 3 hours": {
+          "sample_count": 1640,
+          "mean_error_km": 92.74,
+          "median_error_km": 91.44,
+          "mean_delta_km": 39.81,
+          "median_delta_km": 48.26,
+          "mean_rel_degradation_pct": 140.7
+        },
+        "3 < dt <= 6 hours": {
+          "sample_count": 0,
+          "mean_error_km": 0.0,
+          "median_error_km": 0.0,
+          "mean_delta_km": 0.0,
+          "median_delta_km": 0.0,
+          "mean_rel_degradation_pct": 0.0
+        },
+        "6 < dt <= 12 hours": {
+          "sample_count": 34,
+          "mean_error_km": 193.98,
+          "median_error_km": 161.34,
+          "mean_delta_km": 43.11,
+          "median_delta_km": 63.46,
+          "mean_rel_degradation_pct": 49.21
+        },
+        "12 < dt <= 24 hours": {
+          "sample_count": 482,
+          "mean_error_km": 216.93,
+          "median_error_km": 194.84,
+          "mean_delta_km": 14.6,
+          "median_delta_km": 29.04,
+          "mean_rel_degradation_pct": 18.22
+        },
+        "dt > 24 hours": {
+          "sample_count": 12,
+          "mean_error_km": 979.58,
+          "median_error_km": 642.62,
+          "mean_delta_km": 1.85,
+          "median_delta_km": -13.43,
+          "mean_rel_degradation_pct": 2.42
+        }
+      },
+      "sanity": {
+        "mean_pred_movement_km": 110.58,
+        "median_pred_movement_km": 88.78,
+        "nan_inf_count": 0,
+        "raw_lon_outside_count": 0
+      }
+    },
+    "mag_1deg_+lat": {
+      "exp_id": "mag_1deg_+lat",
+      "magnitude_deg": 1.0,
+      "direction": "+lat",
+      "perturbation_d_lat": 1.0,
+      "perturbation_d_lon": 0.0,
+      "overall": {
+        "mean_error_km": 159.97,
+        "median_error_km": 145.17,
+        "p25_error_km": 120.23,
+        "p75_error_km": 168.1,
+        "min_error_km": 15.57,
+        "max_error_km": 2845.85,
+        "lat_mae_deg": 1.1586,
+        "lon_mae_deg": 0.6757,
+        "mean_delta_km": 67.17,
+        "median_delta_km": 86.5,
+        "mean_rel_degradation_pct": 208.86,
+        "median_rel_degradation_pct": 141.88
+      },
+      "time_gap_stratified": {
+        "dt <= 3 hours": {
+          "sample_count": 1640,
+          "mean_error_km": 138.52,
+          "median_error_km": 140.25,
+          "mean_delta_km": 85.6,
+          "median_delta_km": 94.73,
+          "mean_rel_degradation_pct": 267.05
+        },
+        "3 < dt <= 6 hours": {
+          "sample_count": 0,
+          "mean_error_km": 0.0,
+          "median_error_km": 0.0,
+          "mean_delta_km": 0.0,
+          "median_delta_km": 0.0,
+          "mean_rel_degradation_pct": 0.0
+        },
+        "6 < dt <= 12 hours": {
+          "sample_count": 34,
+          "mean_error_km": 161.89,
+          "median_error_km": 160.3,
+          "mean_delta_km": 11.02,
+          "median_delta_km": 20.86,
+          "mean_rel_degradation_pct": 53.73
+        },
+        "12 < dt <= 24 hours": {
+          "sample_count": 482,
+          "mean_error_km": 213.09,
+          "median_error_km": 197.22,
+          "mean_delta_km": 10.76,
+          "median_delta_km": 12.94,
+          "mean_rel_degradation_pct": 27.27
+        },
+        "dt > 24 hours": {
+          "sample_count": 12,
+          "mean_error_km": 952.07,
+          "median_error_km": 615.88,
+          "mean_delta_km": -25.66,
+          "median_delta_km": -47.3,
+          "mean_rel_degradation_pct": -10.44
+        }
+      },
+      "sanity": {
+        "mean_pred_movement_km": 109.56,
+        "median_pred_movement_km": 87.94,
+        "nan_inf_count": 0,
+        "raw_lon_outside_count": 0
+      }
+    },
+    "mag_1deg_-lat": {
+      "exp_id": "mag_1deg_-lat",
+      "magnitude_deg": 1.0,
+      "direction": "-lat",
+      "perturbation_d_lat": -1.0,
+      "perturbation_d_lon": 0.0,
+      "overall": {
+        "mean_error_km": 142.81,
+        "median_error_km": 112.68,
+        "p25_error_km": 86.39,
+        "p75_error_km": 146.36,
+        "min_error_km": 6.66,
+        "max_error_km": 3051.8,
+        "lat_mae_deg": 1.0247,
+        "lon_mae_deg": 0.6794,
+        "mean_delta_km": 50.02,
+        "median_delta_km": 53.46,
+        "mean_rel_degradation_pct": 163.67,
+        "median_rel_degradation_pct": 71.08
+      },
+      "time_gap_stratified": {
+        "dt <= 3 hours": {
+          "sample_count": 1640,
+          "mean_error_km": 104.26,
+          "median_error_km": 102.94,
+          "mean_delta_km": 51.34,
+          "median_delta_km": 51.9,
+          "mean_rel_degradation_pct": 201.15
+        },
+        "3 < dt <= 6 hours": {
+          "sample_count": 0,
+          "mean_error_km": 0.0,
+          "median_error_km": 0.0,
+          "mean_delta_km": 0.0,
+          "median_delta_km": 0.0,
+          "mean_rel_degradation_pct": 0.0
+        },
+        "6 < dt <= 12 hours": {
+          "sample_count": 34,
+          "mean_error_km": 214.13,
+          "median_error_km": 194.4,
+          "mean_delta_km": 63.25,
+          "median_delta_km": 82.45,
+          "mean_rel_degradation_pct": 78.89
+        },
+        "12 < dt <= 24 hours": {
+          "sample_count": 482,
+          "mean_error_km": 247.25,
+          "median_error_km": 233.35,
+          "mean_delta_km": 44.92,
+          "median_delta_km": 55.34,
+          "mean_rel_degradation_pct": 45.87
+        },
+        "dt > 24 hours": {
+          "sample_count": 12,
+          "mean_error_km": 1014.61,
+          "median_error_km": 718.26,
+          "mean_delta_km": 36.89,
+          "median_delta_km": 62.21,
+          "mean_rel_degradation_pct": 13.22
+        }
+      },
+      "sanity": {
+        "mean_pred_movement_km": 110.95,
+        "median_pred_movement_km": 88.91,
+        "nan_inf_count": 0,
+        "raw_lon_outside_count": 0
+      }
+    },
+    "mag_1deg_+lon": {
+      "exp_id": "mag_1deg_+lon",
+      "magnitude_deg": 1.0,
+      "direction": "+lon",
+      "perturbation_d_lat": 0.0,
+      "perturbation_d_lon": 1.0,
+      "overall": {
+        "mean_error_km": 125.04,
+        "median_error_km": 97.46,
+        "p25_error_km": 66.27,
+        "p75_error_km": 139.34,
+        "min_error_km": 2.26,
+        "max_error_km": 2909.5,
+        "lat_mae_deg": 0.4502,
+        "lon_mae_deg": 1.0324,
+        "mean_delta_km": 32.24,
+        "median_delta_km": 45.62,
+        "mean_rel_degradation_pct": 137.59,
+        "median_rel_degradation_pct": 58.71
+      },
+      "time_gap_stratified": {
+        "dt <= 3 hours": {
+          "sample_count": 1640,
+          "mean_error_km": 86.41,
+          "median_error_km": 85.7,
+          "mean_delta_km": 33.48,
+          "median_delta_km": 43.95,
+          "mean_rel_degradation_pct": 169.6
+        },
+        "3 < dt <= 6 hours": {
+          "sample_count": 0,
+          "mean_error_km": 0.0,
+          "median_error_km": 0.0,
+          "mean_delta_km": 0.0,
+          "median_delta_km": 0.0,
+          "mean_rel_degradation_pct": 0.0
+        },
+        "6 < dt <= 12 hours": {
+          "sample_count": 34,
+          "mean_error_km": 145.1,
+          "median_error_km": 120.37,
+          "mean_delta_km": -5.77,
+          "median_delta_km": 19.06,
+          "mean_rel_degradation_pct": 23.68
+        },
+        "12 < dt <= 24 hours": {
+          "sample_count": 482,
+          "mean_error_km": 232.8,
+          "median_error_km": 220.21,
+          "mean_delta_km": 30.47,
+          "median_delta_km": 71.14,
+          "mean_rel_degradation_pct": 39.81
+        },
+        "dt > 24 hours": {
+          "sample_count": 12,
+          "mean_error_km": 1019.64,
+          "median_error_km": 748.85,
+          "mean_delta_km": 41.91,
+          "median_delta_km": 71.47,
+          "mean_rel_degradation_pct": 13.31
+        }
+      },
+      "sanity": {
+        "mean_pred_movement_km": 110.32,
+        "median_pred_movement_km": 88.66,
+        "nan_inf_count": 0,
+        "raw_lon_outside_count": 0
+      }
+    },
+    "mag_1deg_-lon": {
+      "exp_id": "mag_1deg_-lon",
+      "magnitude_deg": 1.0,
+      "direction": "-lon",
+      "perturbation_d_lat": 0.0,
+      "perturbation_d_lon": -1.0,
+      "overall": {
+        "mean_error_km": 156.61,
+        "median_error_km": 135.51,
+        "p25_error_km": 109.1,
+        "p75_error_km": 170.74,
+        "min_error_km": 6.24,
+        "max_error_km": 2990.18,
+        "lat_mae_deg": 0.4496,
+        "lon_mae_deg": 1.3808,
+        "mean_delta_km": 63.81,
+        "median_delta_km": 86.94,
+        "mean_rel_degradation_pct": 192.27,
+        "median_rel_degradation_pct": 134.55
+      },
+      "time_gap_stratified": {
+        "dt <= 3 hours": {
+          "sample_count": 1640,
+          "mean_error_km": 134.16,
+          "median_error_km": 131.94,
+          "mean_delta_km": 81.23,
+          "median_delta_km": 90.49,
+          "mean_rel_degradation_pct": 246.94
+        },
+        "3 < dt <= 6 hours": {
+          "sample_count": 0,
+          "mean_error_km": 0.0,
+          "median_error_km": 0.0,
+          "mean_delta_km": 0.0,
+          "median_delta_km": 0.0,
+          "mean_rel_degradation_pct": 0.0
+        },
+        "6 < dt <= 12 hours": {
+          "sample_count": 34,
+          "mean_error_km": 208.87,
+          "median_error_km": 183.5,
+          "mean_delta_km": 57.99,
+          "median_delta_km": 74.38,
+          "mean_rel_degradation_pct": 72.22
+        },
+        "12 < dt <= 24 hours": {
+          "sample_count": 482,
+          "mean_error_km": 209.58,
+          "median_error_km": 180.57,
+          "mean_delta_km": 7.24,
+          "median_delta_km": 15.98,
+          "mean_rel_degradation_pct": 19.66
+        },
+        "dt > 24 hours": {
+          "sample_count": 12,
+          "mean_error_km": 949.55,
+          "median_error_km": 567.44,
+          "mean_delta_km": -28.18,
+          "median_delta_km": -38.63,
+          "mean_rel_degradation_pct": -6.2
+        }
+      },
+      "sanity": {
+        "mean_pred_movement_km": 110.21,
+        "median_pred_movement_km": 88.52,
+        "nan_inf_count": 0,
+        "raw_lon_outside_count": 0
+      }
+    },
+    "mag_1deg_+lat_+lon": {
+      "exp_id": "mag_1deg_+lat_+lon",
+      "magnitude_deg": 1.0,
+      "direction": "+lat_+lon",
+      "perturbation_d_lat": 1.0,
+      "perturbation_d_lon": 1.0,
+      "overall": {
+        "mean_error_km": 178.84,
+        "median_error_km": 162.05,
+        "p25_error_km": 135.72,
+        "p75_error_km": 190.96,
+        "min_error_km": 24.11,
+        "max_error_km": 2805.71,
+        "lat_mae_deg": 1.1595,
+        "lon_mae_deg": 1.037,
+        "mean_delta_km": 86.04,
+        "median_delta_km": 108.37,
+        "mean_rel_degradation_pct": 275.81,
+        "median_rel_degradation_pct": 167.79
+      },
+      "time_gap_stratified": {
+        "dt <= 3 hours": {
+          "sample_count": 1640,
+          "mean_error_km": 155.49,
+          "median_error_km": 155.34,
+          "mean_delta_km": 102.56,
+          "median_delta_km": 113.84,
+          "mean_rel_degradation_pct": 346.16
+        },
+        "3 < dt <= 6 hours": {
+          "sample_count": 0,
+          "mean_error_km": 0.0,
+          "median_error_km": 0.0,
+          "mean_delta_km": 0.0,
+          "median_delta_km": 0.0,
+          "mean_rel_degradation_pct": 0.0
+        },
+        "6 < dt <= 12 hours": {
+          "sample_count": 34,
+          "mean_error_km": 149.94,
+          "median_error_km": 122.55,
+          "mean_delta_km": -0.94,
+          "median_delta_km": -15.25,
+          "mean_rel_degradation_pct": 65.86
+        },
+        "12 < dt <= 24 hours": {
+          "sample_count": 482,
+          "mean_error_km": 239.83,
+          "median_error_km": 229.59,
+          "mean_delta_km": 37.5,
+          "median_delta_km": 66.57,
+          "mean_rel_degradation_pct": 57.94
+        },
+        "dt > 24 hours": {
+          "sample_count": 12,
+          "mean_error_km": 1001.95,
+          "median_error_km": 710.85,
+          "mean_delta_km": 24.23,
+          "median_delta_km": 46.16,
+          "mean_rel_degradation_pct": 7.38
+        }
+      },
+      "sanity": {
+        "mean_pred_movement_km": 109.62,
+        "median_pred_movement_km": 87.99,
+        "nan_inf_count": 0,
+        "raw_lon_outside_count": 0
+      }
+    },
+    "mag_1deg_-lat_-lon": {
+      "exp_id": "mag_1deg_-lat_-lon",
+      "magnitude_deg": 1.0,
+      "direction": "-lat_-lon",
+      "perturbation_d_lat": -1.0,
+      "perturbation_d_lon": -1.0,
+      "overall": {
+        "mean_error_km": 189.04,
+        "median_error_km": 168.41,
+        "p25_error_km": 138.57,
+        "p75_error_km": 201.6,
+        "min_error_km": 27.79,
+        "max_error_km": 3092.37,
+        "lat_mae_deg": 1.0257,
+        "lon_mae_deg": 1.3856,
+        "mean_delta_km": 96.25,
+        "median_delta_km": 115.73,
+        "mean_rel_degradation_pct": 280.42,
+        "median_rel_degradation_pct": 177.35
+      },
+      "time_gap_stratified": {
+        "dt <= 3 hours": {
+          "sample_count": 1640,
+          "mean_error_km": 162.8,
+          "median_error_km": 162.94,
+          "mean_delta_km": 109.87,
+          "median_delta_km": 118.52,
+          "mean_rel_degradation_pct": 350.81
+        },
+        "3 < dt <= 6 hours": {
+          "sample_count": 0,
+          "mean_error_km": 0.0,
+          "median_error_km": 0.0,
+          "mean_delta_km": 0.0,
+          "median_delta_km": 0.0,
+          "mean_rel_degradation_pct": 0.0
+        },
+        "6 < dt <= 12 hours": {
+          "sample_count": 34,
+          "mean_error_km": 253.94,
+          "median_error_km": 233.76,
+          "mean_delta_km": 103.06,
+          "median_delta_km": 134.21,
+          "mean_rel_degradation_pct": 125.15
+        },
+        "12 < dt <= 24 hours": {
+          "sample_count": 482,
+          "mean_error_km": 253.86,
+          "median_error_km": 224.67,
+          "mean_delta_km": 51.53,
+          "median_delta_km": 85.41,
+          "mean_rel_degradation_pct": 58.66
+        },
+        "dt > 24 hours": {
+          "sample_count": 12,
+          "mean_error_km": 988.18,
+          "median_error_km": 638.33,
+          "mean_delta_km": 10.45,
+          "median_delta_km": -17.73,
+          "mean_rel_degradation_pct": 6.9
+        }
+      },
+      "sanity": {
+        "mean_pred_movement_km": 110.9,
+        "median_pred_movement_km": 88.8,
+        "nan_inf_count": 0,
+        "raw_lon_outside_count": 0
+      }
+    }
+  },
+  "qualitative_test_samples": [
+    {
+      "test_sample_index": 0,
+      "dataset_index": 3489,
+      "storm_id": "201506L",
+      "current_timestamp": "2015083012",
+      "previous_timestamp": "2015083009",
+      "delta_time_hours": 3.0,
+      "true_previous_lat": 12.6,
+      "true_previous_lon": -18.9,
+      "true_current_lat": 13.1,
+      "true_current_lon": -19.5,
+      "baseline_pred_lat": 13.043,
+      "baseline_pred_lon": -19.7049,
+      "baseline_error_km": 23.08,
+      "perturbations_diag": {
+        "0.1deg": {
+          "perturbed_prev_lat": 12.7,
+          "perturbed_prev_lon": -18.8,
+          "pred_curr_lat": 13.1432,
+          "pred_curr_lon": -19.6046,
+          "error_km": 12.3,
+          "error_increase_km": -10.79,
+          "rel_degradation_pct": -46.73
+        },
+        "0.25deg": {
+          "perturbed_prev_lat": 12.85,
+          "perturbed_prev_lon": -18.65,
+          "pred_curr_lat": 13.2934,
+          "pred_curr_lon": -19.454,
+          "error_km": 22.07,
+          "error_increase_km": -1.01,
+          "rel_degradation_pct": -4.37
+        },
+        "0.5deg": {
+          "perturbed_prev_lat": 13.1,
+          "perturbed_prev_lon": -18.4,
+          "pred_curr_lat": 13.5438,
+          "pred_curr_lon": -19.2031,
+          "error_km": 58.89,
+          "error_increase_km": 35.8,
+          "rel_degradation_pct": 155.1
+        },
+        "1.0deg": {
+          "perturbed_prev_lat": 13.6,
+          "perturbed_prev_lon": -17.9,
+          "pred_curr_lat": 14.0447,
+          "pred_curr_lon": -18.7012,
+          "error_km": 135.97,
+          "error_increase_km": 112.89,
+          "rel_degradation_pct": 489.03
+        }
+      }
+    },
+    {
+      "test_sample_index": 240,
+      "dataset_index": 9651,
+      "storm_id": "201515W",
+      "current_timestamp": "2015080921",
+      "previous_timestamp": "2015080909",
+      "delta_time_hours": 12.0,
+      "true_previous_lat": 28.1,
+      "true_previous_lon": 140.6,
+      "true_current_lat": 29.6,
+      "true_current_lon": 140.2,
+      "baseline_pred_lat": 28.7883,
+      "baseline_pred_lon": 139.9994,
+      "baseline_error_km": 92.33,
+      "perturbations_diag": {
+        "0.1deg": {
+          "perturbed_prev_lat": 28.2,
+          "perturbed_prev_lon": 140.7,
+          "pred_curr_lat": 28.8886,
+          "pred_curr_lon": 140.1004,
+          "error_km": 79.7,
+          "error_increase_km": -12.64,
+          "rel_degradation_pct": -13.69
+        },
+        "0.25deg": {
+          "perturbed_prev_lat": 28.35,
+          "perturbed_prev_lon": 140.85,
+          "pred_curr_lat": 29.039,
+          "pred_curr_lon": 140.2519,
+          "error_km": 62.59,
+          "error_increase_km": -29.75,
+          "rel_degradation_pct": -32.22
+        },
+        "0.5deg": {
+          "perturbed_prev_lat": 28.6,
+          "perturbed_prev_lon": 141.1,
+          "pred_curr_lat": 29.2896,
+          "pred_curr_lon": 140.5044,
+          "error_km": 45.38,
+          "error_increase_km": -46.95,
+          "rel_degradation_pct": -50.85
+        },
+        "1.0deg": {
+          "perturbed_prev_lat": 29.1,
+          "perturbed_prev_lon": 141.6,
+          "pred_curr_lat": 29.791,
+          "pred_curr_lon": 141.0093,
+          "error_km": 81.01,
+          "error_increase_km": -11.32,
+          "rel_degradation_pct": -12.26
+        }
+      }
+    },
+    {
+      "test_sample_index": 481,
+      "dataset_index": 9902,
+      "storm_id": "201525W",
+      "current_timestamp": "2015101400",
+      "previous_timestamp": "2015101321",
+      "delta_time_hours": 3.0,
+      "true_previous_lat": 14.2,
+      "true_previous_lon": 158.3,
+      "true_current_lat": 14.5,
+      "true_current_lon": 158.0,
+      "baseline_pred_lat": 14.4189,
+      "baseline_pred_lon": 157.4752,
+      "baseline_error_km": 57.23,
+      "perturbations_diag": {
+        "0.1deg": {
+          "perturbed_prev_lat": 14.3,
+          "perturbed_prev_lon": 158.4,
+          "pred_curr_lat": 14.5191,
+          "pred_curr_lon": 157.5758,
+          "error_km": 45.71,
+          "error_increase_km": -11.52,
+          "rel_degradation_pct": -20.12
+        },
+        "0.25deg": {
+          "perturbed_prev_lat": 14.45,
+          "perturbed_prev_lon": 158.55,
+          "pred_curr_lat": 14.6694,
+          "pred_curr_lon": 157.7268,
+          "error_km": 34.92,
+          "error_increase_km": -22.31,
+          "rel_degradation_pct": -38.99
+        },
+        "0.5deg": {
+          "perturbed_prev_lat": 14.7,
+          "perturbed_prev_lon": 158.8,
+          "pred_curr_lat": 14.92,
+          "pred_curr_lon": 157.9785,
+          "error_km": 46.76,
+          "error_increase_km": -10.47,
+          "rel_degradation_pct": -18.29
+        },
+        "1.0deg": {
+          "perturbed_prev_lat": 15.2,
+          "perturbed_prev_lon": 159.3,
+          "pred_curr_lat": 15.4211,
+          "pred_curr_lon": 158.4817,
+          "error_km": 114.76,
+          "error_increase_km": 57.53,
+          "rel_degradation_pct": 100.53
+        }
+      }
+    },
+    {
+      "test_sample_index": 722,
+      "dataset_index": 10159,
+      "storm_id": "201612W",
+      "current_timestamp": "2016081903",
+      "previous_timestamp": "2016081900",
+      "delta_time_hours": 3.0,
+      "true_previous_lat": 32.8,
+      "true_previous_lon": 144.7,
+      "true_current_lat": 33.0,
+      "true_current_lon": 143.6,
+      "baseline_pred_lat": 33.16,
+      "baseline_pred_lon": 144.3958,
+      "baseline_error_km": 76.25,
+      "perturbations_diag": {
+        "0.1deg": {
+          "perturbed_prev_lat": 32.9,
+          "perturbed_prev_lon": 144.8,
+          "pred_curr_lat": 33.2603,
+          "pred_curr_lon": 144.4964,
+          "error_km": 88.35,
+          "error_increase_km": 12.09,
+          "rel_degradation_pct": 15.86
+        },
+        "0.25deg": {
+          "perturbed_prev_lat": 33.05,
+          "perturbed_prev_lon": 144.95,
+          "pred_curr_lat": 33.4108,
+          "pred_curr_lon": 144.6473,
+          "error_km": 107.61,
+          "error_increase_km": 31.36,
+          "rel_degradation_pct": 41.12
+        },
+        "0.5deg": {
+          "perturbed_prev_lat": 33.3,
+          "perturbed_prev_lon": 145.2,
+          "pred_curr_lat": 33.6615,
+          "pred_curr_lon": 144.8987,
+          "error_km": 141.31,
+          "error_increase_km": 65.05,
+          "rel_degradation_pct": 85.31
+        },
+        "1.0deg": {
+          "perturbed_prev_lat": 33.8,
+          "perturbed_prev_lon": 145.7,
+          "pred_curr_lat": 34.1631,
+          "pred_curr_lon": 145.4015,
+          "error_km": 211.13,
+          "error_increase_km": 134.87,
+          "rel_degradation_pct": 176.88
+        }
+      }
+    },
+    {
+      "test_sample_index": 963,
+      "dataset_index": 10411,
+      "storm_id": "201624W",
+      "current_timestamp": "2016101403",
+      "previous_timestamp": "2016101400",
+      "delta_time_hours": 3.0,
+      "true_previous_lat": 13.9,
+      "true_previous_lon": 127.2,
+      "true_current_lat": 13.9,
+      "true_current_lon": 126.8,
+      "baseline_pred_lat": 14.2046,
+      "baseline_pred_lon": 126.5434,
+      "baseline_error_km": 43.74,
+      "perturbations_diag": {
+        "0.1deg": {
+          "perturbed_prev_lat": 14.0,
+          "perturbed_prev_lon": 127.3,
+          "pred_curr_lat": 14.3047,
+          "pred_curr_lon": 126.6439,
+          "error_km": 48.05,
+          "error_increase_km": 4.31,
+          "rel_degradation_pct": 9.85
+        },
+        "0.25deg": {
+          "perturbed_prev_lat": 14.15,
+          "perturbed_prev_lon": 127.45,
+          "pred_curr_lat": 14.4548,
+          "pred_curr_lon": 126.7945,
+          "error_km": 61.69,
+          "error_increase_km": 17.96,
+          "rel_degradation_pct": 41.06
+        },
+        "0.5deg": {
+          "perturbed_prev_lat": 14.4,
+          "perturbed_prev_lon": 127.7,
+          "pred_curr_lat": 14.7049,
+          "pred_curr_lon": 127.0456,
+          "error_km": 93.34,
+          "error_increase_km": 49.6,
+          "rel_degradation_pct": 113.41
+        },
+        "1.0deg": {
+          "perturbed_prev_lat": 14.9,
+          "perturbed_prev_lon": 128.2,
+          "pred_curr_lat": 15.2052,
+          "pred_curr_lon": 127.5479,
+          "error_km": 165.96,
+          "error_increase_km": 122.23,
+          "rel_degradation_pct": 279.46
+        }
+      }
+    },
+    {
+      "test_sample_index": 1203,
+      "dataset_index": 20064,
+      "storm_id": "201511W",
+      "current_timestamp": "2015071006",
+      "previous_timestamp": "2015071003",
+      "delta_time_hours": 3.0,
+      "true_previous_lat": 18.4,
+      "true_previous_lon": 142.3,
+      "true_current_lat": 18.4,
+      "true_current_lon": 141.9,
+      "baseline_pred_lat": 18.7813,
+      "baseline_pred_lon": 141.6022,
+      "baseline_error_km": 52.75,
+      "perturbations_diag": {
+        "0.1deg": {
+          "perturbed_prev_lat": 18.5,
+          "perturbed_prev_lon": 142.4,
+          "pred_curr_lat": 18.8816,
+          "pred_curr_lon": 141.7028,
+          "error_km": 57.44,
+          "error_increase_km": 4.69,
+          "rel_degradation_pct": 8.89
+        },
+        "0.25deg": {
+          "perturbed_prev_lat": 18.65,
+          "perturbed_prev_lon": 142.55,
+          "pred_curr_lat": 19.0319,
+          "pred_curr_lon": 141.8536,
+          "error_km": 70.44,
+          "error_increase_km": 17.69,
+          "rel_degradation_pct": 33.54
+        },
+        "0.5deg": {
+          "perturbed_prev_lat": 18.9,
+          "perturbed_prev_lon": 142.8,
+          "pred_curr_lat": 19.2826,
+          "pred_curr_lon": 142.1051,
+          "error_km": 100.48,
+          "error_increase_km": 47.74,
+          "rel_degradation_pct": 90.5
+        },
+        "1.0deg": {
+          "perturbed_prev_lat": 19.4,
+          "perturbed_prev_lon": 143.3,
+          "pred_curr_lat": 19.7839,
+          "pred_curr_lon": 142.6079,
+          "error_km": 170.92,
+          "error_increase_km": 118.17,
+          "rel_degradation_pct": 224.02
+        }
+      }
+    },
+    {
+      "test_sample_index": 1444,
+      "dataset_index": 20312,
+      "storm_id": "201518W",
+      "current_timestamp": "2015090806",
+      "previous_timestamp": "2015090803",
+      "delta_time_hours": 3.0,
+      "true_previous_lat": 28.6,
+      "true_previous_lon": 138.2,
+      "true_current_lat": 29.3,
+      "true_current_lon": 138.3,
+      "baseline_pred_lat": 29.2086,
+      "baseline_pred_lon": 137.7253,
+      "baseline_error_km": 56.67,
+      "perturbations_diag": {
+        "0.1deg": {
+          "perturbed_prev_lat": 28.7,
+          "perturbed_prev_lon": 138.3,
+          "pred_curr_lat": 29.3089,
+          "pred_curr_lon": 137.8259,
+          "error_km": 45.98,
+          "error_increase_km": -10.69,
+          "rel_degradation_pct": -18.86
+        },
+        "0.25deg": {
+          "perturbed_prev_lat": 28.85,
+          "perturbed_prev_lon": 138.45,
+          "pred_curr_lat": 29.4592,
+          "pred_curr_lon": 137.9768,
+          "error_km": 35.98,
+          "error_increase_km": -20.7,
+          "rel_degradation_pct": -36.52
+        },
+        "0.5deg": {
+          "perturbed_prev_lat": 29.1,
+          "perturbed_prev_lon": 138.7,
+          "pred_curr_lat": 29.7098,
+          "pred_curr_lon": 138.2283,
+          "error_km": 46.09,
+          "error_increase_km": -10.58,
+          "rel_degradation_pct": -18.67
+        },
+        "1.0deg": {
+          "perturbed_prev_lat": 29.6,
+          "perturbed_prev_lon": 139.2,
+          "pred_curr_lat": 30.2109,
+          "pred_curr_lon": 138.7312,
+          "error_km": 109.51,
+          "error_increase_km": 52.84,
+          "rel_degradation_pct": 93.24
+        }
+      }
+    },
+    {
+      "test_sample_index": 1685,
+      "dataset_index": 20566,
+      "storm_id": "201602W",
+      "current_timestamp": "2016070403",
+      "previous_timestamp": "2016070400",
+      "delta_time_hours": 3.0,
+      "true_previous_lat": 11.6,
+      "true_previous_lon": 142.0,
+      "true_current_lat": 12.0,
+      "true_current_lon": 141.4,
+      "baseline_pred_lat": 12.1495,
+      "baseline_pred_lon": 141.3668,
+      "baseline_error_km": 17.01,
+      "perturbations_diag": {
+        "0.1deg": {
+          "perturbed_prev_lat": 11.7,
+          "perturbed_prev_lon": 142.1,
+          "pred_curr_lat": 12.2498,
+          "pred_curr_lon": 141.4674,
+          "error_km": 28.72,
+          "error_increase_km": 11.71,
+          "rel_degradation_pct": 68.84
+        },
+        "0.25deg": {
+          "perturbed_prev_lat": 11.85,
+          "perturbed_prev_lon": 142.25,
+          "pred_curr_lat": 12.4001,
+          "pred_curr_lon": 141.6181,
+          "error_km": 50.42,
+          "error_increase_km": 33.41,
+          "rel_degradation_pct": 196.38
+        },
+        "0.5deg": {
+          "perturbed_prev_lat": 12.1,
+          "perturbed_prev_lon": 142.5,
+          "pred_curr_lat": 12.6508,
+          "pred_curr_lon": 141.8694,
+          "error_km": 88.53,
+          "error_increase_km": 71.52,
+          "rel_degradation_pct": 420.43
+        },
+        "1.0deg": {
+          "perturbed_prev_lat": 12.6,
+          "perturbed_prev_lon": 143.0,
+          "pred_curr_lat": 13.1521,
+          "pred_curr_lon": 142.372,
+          "error_km": 165.95,
+          "error_increase_km": 148.94,
+          "rel_degradation_pct": 875.57
+        }
+      }
+    },
+    {
+      "test_sample_index": 1926,
+      "dataset_index": 20822,
+      "storm_id": "201618W",
+      "current_timestamp": "2016091900",
+      "previous_timestamp": "2016091809",
+      "delta_time_hours": 15.0,
+      "true_previous_lat": 27.7,
+      "true_previous_lon": 124.8,
+      "true_current_lat": 29.4,
+      "true_current_lon": 127.2,
+      "baseline_pred_lat": 28.5258,
+      "baseline_pred_lon": 123.6814,
+      "baseline_error_km": 355.83,
+      "perturbations_diag": {
+        "0.1deg": {
+          "perturbed_prev_lat": 27.8,
+          "perturbed_prev_lon": 124.9,
+          "pred_curr_lat": 28.6261,
+          "pred_curr_lon": 123.7822,
+          "error_km": 343.29,
+          "error_increase_km": -12.54,
+          "rel_degradation_pct": -3.52
+        },
+        "0.25deg": {
+          "perturbed_prev_lat": 27.95,
+          "perturbed_prev_lon": 125.05,
+          "pred_curr_lat": 28.7765,
+          "pred_curr_lon": 123.9334,
+          "error_km": 324.89,
+          "error_increase_km": -30.94,
+          "rel_degradation_pct": -8.7
+        },
+        "0.5deg": {
+          "perturbed_prev_lat": 28.2,
+          "perturbed_prev_lon": 125.3,
+          "pred_curr_lat": 29.0272,
+          "pred_curr_lon": 124.1853,
+          "error_km": 295.49,
+          "error_increase_km": -60.34,
+          "rel_degradation_pct": -16.96
+        },
+        "1.0deg": {
+          "perturbed_prev_lat": 28.7,
+          "perturbed_prev_lon": 125.8,
+          "pred_curr_lat": 29.5286,
+          "pred_curr_lon": 124.6891,
+          "error_km": 243.5,
+          "error_increase_km": -112.33,
+          "rel_degradation_pct": -31.57
+        }
+      }
+    },
+    {
+      "test_sample_index": 2167,
+      "dataset_index": 21075,
+      "storm_id": "201630W",
+      "current_timestamp": "2016122806",
+      "previous_timestamp": "2016122803",
+      "delta_time_hours": 3.0,
+      "true_previous_lat": 12.4,
+      "true_previous_lon": 112.8,
+      "true_current_lat": 11.9,
+      "true_current_lon": 112.3,
+      "baseline_pred_lat": 12.7782,
+      "baseline_pred_lon": 112.4817,
+      "baseline_error_km": 99.63,
+      "perturbations_diag": {
+        "0.1deg": {
+          "perturbed_prev_lat": 12.5,
+          "perturbed_prev_lon": 112.9,
+          "pred_curr_lat": 12.8785,
+          "pred_curr_lon": 112.5823,
+          "error_km": 113.04,
+          "error_increase_km": 13.41,
+          "rel_degradation_pct": 13.46
+        },
+        "0.25deg": {
+          "perturbed_prev_lat": 12.65,
+          "perturbed_prev_lon": 113.05,
+          "pred_curr_lat": 13.0289,
+          "pred_curr_lon": 112.733,
+          "error_km": 134.04,
+          "error_increase_km": 34.41,
+          "rel_degradation_pct": 34.54
+        },
+        "0.5deg": {
+          "perturbed_prev_lat": 12.9,
+          "perturbed_prev_lon": 113.3,
+          "pred_curr_lat": 13.2796,
+          "pred_curr_lon": 112.9844,
+          "error_km": 170.43,
+          "error_increase_km": 70.8,
+          "rel_degradation_pct": 71.07
+        },
+        "1.0deg": {
+          "perturbed_prev_lat": 13.4,
+          "perturbed_prev_lon": 113.8,
+          "pred_curr_lat": 13.7809,
+          "pred_curr_lon": 113.487,
+          "error_km": 245.56,
+          "error_increase_km": 145.93,
+          "rel_degradation_pct": 146.48
+        }
+      }
+    }
+  ]
+}

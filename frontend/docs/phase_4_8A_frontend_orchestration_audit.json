@@ -1,0 +1,282 @@
+{
+  "audit_version": "1.0",
+  "project": "Cyclone SHAKTI",
+  "phase": "Phase 4.8A - Frontend Unified Intelligence Inspection",
+  "timestamp": "2026-09-26T11:37:45Z",
+  "status": "INSPECTION COMPLETE",
+  "target_unified_endpoint": "POST /api/v1/ml/forecast",
+  "files_inspected": [
+    "lib/api/client.ts",
+    "types/cyclone.ts",
+    "app/(main)/dashboard/page.tsx",
+    "app/(main)/cyclones/page.tsx",
+    "app/(main)/track-forecast/page.tsx",
+    "app/(main)/alerts/page.tsx",
+    "app/(main)/model-performance/page.tsx",
+    "app/(main)/system-status/page.tsx",
+    "app/(main)/satellite-analysis/page.tsx",
+    "app/(main)/live-analysis/page.tsx",
+    "app/(main)/data-sources/page.tsx",
+    "lib/api/fixtures/advisories.ts",
+    "lib/api/fixtures/satellite-fusion.ts",
+    "lib/api/fixtures/rapid-intensification.ts",
+    "lib/api/fixtures/track-forecast.ts",
+    "components/cyclone/CycloneIntelligence.tsx",
+    "components/cyclone/OperationalEvidencePanel.tsx",
+    "components/cyclone/PredictionResultCard.tsx",
+    "components/cyclone/RapidIntensificationPanel.tsx",
+    "components/maps/MapView.tsx",
+    "components/maps/MapClient.tsx"
+  ],
+  "api_call_matrix": [
+    {
+      "page": "Dashboard (dashboard/page.tsx)",
+      "endpoint": "/cyclones/",
+      "method": "GET",
+      "request_data": "None",
+      "response_data_used": "BackendCyclone[]",
+      "purpose": "Populate active cyclone cards and summary table"
+    },
+    {
+      "page": "Dashboard (dashboard/page.tsx)",
+      "endpoint": "/cyclones/{id}",
+      "method": "GET",
+      "request_data": "None",
+      "response_data_used": "BackendCyclone",
+      "purpose": "Fetch active cyclone coordinates & wind speed (via getRIPrediction)"
+    },
+    {
+      "page": "Dashboard (dashboard/page.tsx)",
+      "endpoint": "/ml/predict/ri",
+      "method": "POST",
+      "request_data": "cyclone_id, latitude, longitude, wind_knots, month",
+      "response_data_used": "BackendRIResponse",
+      "purpose": "Determine active cyclone rapid intensification risk badge"
+    },
+    {
+      "page": "Cyclone Intelligence (cyclones/page.tsx)",
+      "endpoint": "/cyclones/",
+      "method": "GET",
+      "request_data": "None",
+      "response_data_used": "BackendCyclone[]",
+      "purpose": "Populate cyclone selection bar and active metrics"
+    },
+    {
+      "page": "Cyclone Intelligence (cyclones/page.tsx)",
+      "endpoint": "/cyclones/{id}",
+      "method": "GET",
+      "request_data": "None",
+      "response_data_used": "BackendCyclone",
+      "purpose": "Re-fetched inside getRIPrediction and getTrackForecast"
+    },
+    {
+      "page": "Cyclone Intelligence (cyclones/page.tsx)",
+      "endpoint": "/ml/predict/ri",
+      "method": "POST",
+      "request_data": "cyclone_id, latitude, longitude, wind_knots, month",
+      "response_data_used": "BackendRIResponse",
+      "purpose": "Populate RI Risk Probability, Lead Time & Threshold"
+    },
+    {
+      "page": "Cyclone Intelligence (cyclones/page.tsx)",
+      "endpoint": "/ml/predict/track",
+      "method": "POST",
+      "request_data": "cyclone_id, observations: [...]",
+      "response_data_used": "BackendTrackResponse",
+      "purpose": "Populate 48h forward track on interactive map"
+    },
+    {
+      "page": "Track Forecast (track-forecast/page.tsx)",
+      "endpoint": "/cyclones/",
+      "method": "GET",
+      "request_data": "None",
+      "response_data_used": "BackendCyclone[]",
+      "purpose": "Populate cyclone selector bar"
+    },
+    {
+      "page": "Track Forecast (track-forecast/page.tsx)",
+      "endpoint": "/cyclones/{id}",
+      "method": "GET",
+      "request_data": "None",
+      "response_data_used": "BackendCyclone",
+      "purpose": "Fetch cyclone & observation history"
+    },
+    {
+      "page": "Track Forecast (track-forecast/page.tsx)",
+      "endpoint": "/ml/predict/track",
+      "method": "POST",
+      "request_data": "cyclone_id, observations: [...]",
+      "response_data_used": "BackendTrackResponse",
+      "purpose": "16-point (+3h to +48h) trajectory & uncertainty cones"
+    },
+    {
+      "page": "Alerts & Risk (alerts/page.tsx)",
+      "endpoint": "/cyclones/",
+      "method": "GET",
+      "request_data": "None",
+      "response_data_used": "BackendCyclone[]",
+      "purpose": "Populate cyclone list selector"
+    },
+    {
+      "page": "Alerts & Risk (alerts/page.tsx)",
+      "endpoint": "/cyclones/{id}",
+      "method": "GET",
+      "request_data": "None",
+      "response_data_used": "BackendCyclone",
+      "purpose": "Fetch selected cyclone (called up to 3 times per selection)"
+    },
+    {
+      "page": "Alerts & Risk (alerts/page.tsx)",
+      "endpoint": "/ml/predict/ri",
+      "method": "POST",
+      "request_data": "cyclone_id, latitude, longitude, wind_knots, month",
+      "response_data_used": "BackendRIResponse",
+      "purpose": "Determine alert severity level & RI probability"
+    },
+    {
+      "page": "Alerts & Risk (alerts/page.tsx)",
+      "endpoint": "/ml/predict/track",
+      "method": "POST",
+      "request_data": "cyclone_id, observations: [...]",
+      "response_data_used": "BackendTrackResponse",
+      "purpose": "Compute distance offshore & landfall projection"
+    },
+    {
+      "page": "System Status (system-status/page.tsx)",
+      "endpoint": "/health/",
+      "method": "GET",
+      "request_data": "None",
+      "response_data_used": "BackendHealthResponse",
+      "purpose": "Inspect PostgreSQL, Redis, CUDA ML models operational status"
+    },
+    {
+      "page": "Live Analysis (live-analysis/page.tsx)",
+      "endpoint": "/ml/predict",
+      "method": "POST",
+      "request_data": "FormData (file)",
+      "response_data_used": "PredictionResult",
+      "purpose": "Ad-hoc image file CNN detection"
+    }
+  ],
+  "duplicate_call_findings": {
+    "repeated_cyclone_fetches": {
+      "severity": "HIGH",
+      "description": "Helper methods getRIPrediction and getTrackForecast in client.ts independently call GET /cyclones/{id}. A single selection on Alerts & Risk triggers 3 identical GET /cyclones/{id} requests.",
+      "affected_pages": ["app/(main)/alerts/page.tsx", "app/(main)/cyclones/page.tsx"]
+    },
+    "client_side_observation_padding": {
+      "severity": "MEDIUM",
+      "description": "getTrackForecast performs client-side synthetic observation padding when fewer than 8 observations exist. The backend unified orchestrator already performs verified database observation retrieval and provenance handling.",
+      "affected_files": ["lib/api/client.ts"]
+    },
+    "multi_model_client_orchestration": {
+      "severity": "HIGH",
+      "description": "Frontend independently coordinates center, intensity, RI, and track inference. Consolidating to POST /api/v1/ml/forecast reduces network roundtrips from 5 to 1 per cyclone selection.",
+      "affected_pages": ["app/(main)/cyclones/page.tsx", "app/(main)/alerts/page.tsx", "app/(main)/dashboard/page.tsx"]
+    }
+  },
+  "unified_endpoint_compatibility": {
+    "backend_endpoint": "POST /api/v1/ml/forecast",
+    "matching_frontend_fields": [
+      "cyclone_id",
+      "timestamp",
+      "intensity.maximum_sustained_wind_kmh",
+      "intensity.central_pressure_hpa",
+      "intensity.classification",
+      "rapid_intensification.risk_probability",
+      "rapid_intensification.classification",
+      "track_forecast.forecast",
+      "warnings"
+    ],
+    "missing_frontend_types": [
+      "ModelStatus (currently typed as string)",
+      "CenterPredictionResponse",
+      "UnifiedForecastMetadata",
+      "UnifiedForecastRequest",
+      "UnifiedForecastResponse"
+    ],
+    "provenance_preservation": {
+      "backend_provenance_keys": ["center", "intensity", "rapid_intensification", "track_forecast"],
+      "supported_provenance_values": [
+        "MODEL_PREDICTED_ANCHORED",
+        "FALLBACK_NO_ANCHOR",
+        "DATABASE_OBSERVED",
+        "MODEL_PREDICTED",
+        "DERIVED",
+        "INSUFFICIENT_OBSERVATIONS",
+        "UNAVAILABLE"
+      ]
+    }
+  },
+  "provenance_and_truthfulness_audit": {
+    "uncalibrated_confidence": "Truthfully disclaimed with explicit labels ('Uncalibrated Model', 'Uncalibrated Confidence')",
+    "satellite_integration_status": "Truthfully disclaimed with explicit labels ('Government/MOSDAC API access not configured', 'Awaiting Government API Handshake')",
+    "environmental_data": "Truthfully disclaimed with explicit labels ('Environmental data: Not available')",
+    "test_and_demo_data": "Clearly labeled with badges ('TEST / DEMO (DB Seed)', 'Test / Demo Seed')",
+    "unsupported_claims_found": "NONE. Code consistently uses disclaimers and avoids fake live accuracy claims."
+  },
+  "page_by_page_compatibility": [
+    {
+      "page": "Operational Dashboard",
+      "path": "app/(main)/dashboard/page.tsx",
+      "can_use_unified": true,
+      "primary_unified_fields": ["center", "intensity", "rapid_intensification", "metadata"],
+      "network_reduction": "2 calls -> 1 unified call"
+    },
+    {
+      "page": "Cyclone Intelligence",
+      "path": "app/(main)/cyclones/page.tsx",
+      "can_use_unified": true,
+      "primary_unified_fields": ["center", "intensity", "rapid_intensification", "track_forecast", "provenance"],
+      "network_reduction": "5 calls -> 1 unified call"
+    },
+    {
+      "page": "Track Forecast",
+      "path": "app/(main)/track-forecast/page.tsx",
+      "can_use_unified": true,
+      "primary_unified_fields": ["track_forecast.forecast", "center", "warnings"],
+      "network_reduction": "Eliminates client-side padding and redundant details fetch"
+    },
+    {
+      "page": "Alerts & Risk",
+      "path": "app/(main)/alerts/page.tsx",
+      "can_use_unified": true,
+      "primary_unified_fields": ["center", "intensity", "rapid_intensification", "track_forecast", "warnings"],
+      "network_reduction": "5 calls -> 1 unified call"
+    },
+    {
+      "page": "Satellite Analysis",
+      "path": "app/(main)/satellite-analysis/page.tsx",
+      "can_use_unified": false,
+      "notes": "Maintains multi-spectral simulation and optional tensor ingestion"
+    },
+    {
+      "page": "System Status",
+      "path": "app/(main)/system-status/page.tsx",
+      "can_use_unified": false,
+      "notes": "Dedicated to GET /health/ infrastructure health probes"
+    },
+    {
+      "page": "Model Performance",
+      "path": "app/(main)/model-performance/page.tsx",
+      "can_use_unified": false,
+      "notes": "Dedicated to historical benchmark datasets and model status"
+    }
+  ],
+  "recommended_phase_4_8B_changes": {
+    "A_types": "Add ModelStatus, CenterPredictionResponse, UnifiedForecastMetadata, UnifiedForecastRequest, UnifiedForecastResponse to types/cyclone.ts",
+    "B_api_client": "Add getUnifiedForecast and getUnifiedCycloneIntelligence methods to lib/api/client.ts",
+    "C_dashboard": "Replace separate getRIPrediction with getUnifiedForecast in dashboard/page.tsx",
+    "D_cyclone_intelligence": "Replace fetchRI and fetchForecast with getUnifiedForecast in cyclones/page.tsx",
+    "E_track_forecast": "Hydrate 16 forecast points directly from unified track_forecast in track-forecast/page.tsx",
+    "F_alerts_and_risk": "Consolidate 3 sequential calls into single getUnifiedForecast in alerts/page.tsx"
+  },
+  "files_to_modify_in_phase_4_8B": [
+    "types/cyclone.ts",
+    "lib/api/client.ts",
+    "app/(main)/dashboard/page.tsx",
+    "app/(main)/cyclones/page.tsx",
+    "app/(main)/track-forecast/page.tsx",
+    "app/(main)/alerts/page.tsx"
+  ]
+}

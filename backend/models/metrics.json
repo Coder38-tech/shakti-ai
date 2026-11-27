@@ -1,0 +1,83 @@
+{
+    "intensity": {
+        "MAE": 19.02,
+        "RMSE": 22.88,
+        "R2": -0.0324,
+        "sample_count": 1324,
+        "target_unit": "knots"
+    },
+    "rapid_intensification": {
+        "precision": 0.1288,
+        "recall": 0.8088,
+        "f1": 0.2222,
+        "roc_auc": 0.8301,
+        "pr_auc": 0.1511,
+        "confusion_matrix": [
+            [
+                884,
+                372
+            ],
+            [
+                13,
+                55
+            ]
+        ],
+        "sample_count": 1324
+    },
+    "track_predictor": {
+        "error_3h_km": 42.46,
+        "error_6h_km": 53.68,
+        "error_12h_km": 84.71,
+        "error_24h_km": 168.33,
+        "error_48h_km": 354.39,
+        "median_3h_km": 38.35,
+        "median_6h_km": 47.78,
+        "median_12h_km": 74.32,
+        "median_24h_km": 142.69,
+        "median_48h_km": 309.64,
+        "sample_count": 613,
+        "unit": "km"
+    },
+    "center_detector": {
+        "label": "Anchored Center Detection \u2014 Feasibility Evaluation",
+        "model_name": "AnchoredCenterDetector-ResNet18-4Ch-Candidate",
+        "mean_distance_error_km": 92.8,
+        "median_distance_error_km": 58.89,
+        "p25_distance_error_km": 37.73,
+        "p75_distance_error_km": 94.59,
+        "min_distance_error_km": 3.3,
+        "max_distance_error_km": 2948.55,
+        "latitude_mae_deg": 0.4499,
+        "longitude_mae_deg": 0.6776,
+        "test_samples": 2168,
+        "excluded_first_obs": 122,
+        "time_gap_stratified": {
+            "dt <= 3 hours": {
+                "sample_count": 1640,
+                "mean_haversine_error_km": 52.93,
+                "median_haversine_error_km": 50.72
+            },
+            "3 < dt <= 6 hours": {
+                "sample_count": 0,
+                "mean_haversine_error_km": 0.0,
+                "median_haversine_error_km": 0.0
+            },
+            "6 < dt <= 12 hours": {
+                "sample_count": 34,
+                "mean_haversine_error_km": 150.88,
+                "median_haversine_error_km": 139.44
+            },
+            "12 < dt <= 24 hours": {
+                "sample_count": 482,
+                "mean_haversine_error_km": 202.33,
+                "median_haversine_error_km": 184.09
+            },
+            "dt > 24 hours": {
+                "sample_count": 12,
+                "mean_haversine_error_km": 977.73,
+                "median_haversine_error_km": 656.05
+            }
+        }
+    },
+    "timestamp": "2026-09-28T12:14:38.330060"
+}

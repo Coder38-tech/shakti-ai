@@ -1,0 +1,64 @@
+{
+  "phase": "4.10D",
+  "title": "Live Satellite Ingestion Status & Provenance Dashboard",
+  "backend_status_contract": {
+    "endpoints": [
+      "/api/v1/health/",
+      "/api/v1/health/ingestion"
+    ],
+    "telemetry_fields": [
+      "enabled",
+      "running",
+      "status",
+      "operational_status",
+      "dataset_id",
+      "poll_interval_seconds",
+      "last_poll_time",
+      "last_successful_acquisition",
+      "last_processed_product",
+      "last_observation_timestamp",
+      "products_processed_count",
+      "last_error",
+      "offline_sample_available",
+      "offline_sample_filename",
+      "offline_sample_sha256"
+    ]
+  },
+  "frontend_status_states": [
+    "NOT_CONFIGURED",
+    "OFFLINE_VERIFIED",
+    "AUTOMATED_MOSDAC",
+    "INGESTION_FAILED",
+    "STARTING",
+    "POLLING",
+    "IDLE"
+  ],
+  "provenance_mapping": {
+    "satellite": "REAL_MOSDAC_INSAT3DS",
+    "baseline": "DATABASE_OBSERVED",
+    "center": "MODEL_PREDICTED_ANCHORED",
+    "intensity": "MODEL_PREDICTED",
+    "rapid_intensification": "MODEL_PREDICTED",
+    "track": "MODEL_PREDICTED",
+    "pmw": "ZERO_FILLED"
+  },
+  "verified_satellite_product": {
+    "filename": "3SIMG_25SEP2026_2330_L1B_STD_V01R00.h5",
+    "sha256": "28870c244a987b4b98ab6affe10e5bdd34ad422471bd2c2aba8c1544954e4e08",
+    "observation_timestamp": "2026-09-25T23:30:27.693Z"
+  },
+  "model_checkpoints": {
+    "center_detector_best": "56d075e2d255e0d08c53b241b2313bce99d29aa9f6b8c556b835eb3a646c9667",
+    "center_detector_best_candidate": "4498a7e76e05b2428bae717d0ef6349323d13183d03e54118c4d40e0c2f3da18",
+    "center_detector_anchored_best_candidate": "19876f9f6a4c510fd0ba01bfc5265ad7f9bb02487a0eddcd99865d39565eabbd",
+    "intensity_best": "1d43bdf71bedcdb649629b854ea7451c8a439c3bd5f01650b3ffa89f55fce02f",
+    "rapid_intensification_best": "1501b3de4e56a2a1f69c10d7879f1daed41b96145ce6f4307f11b0b88513e1df",
+    "track_predictor_best": "cda673b6b4bb47401dc7addd19aeb64ad7083f6ee5804a320c3f3b151d61c78f"
+  },
+  "security_validation": {
+    "credentials_exposed": false,
+    "sanitized_errors": true
+  },
+  "network_status_statement": "Real automated MOSDAC network acquisition has not been verified in this environment unless a successful authenticated acquisition was actually performed during this phase.",
+  "final_status": "PASS"
+}

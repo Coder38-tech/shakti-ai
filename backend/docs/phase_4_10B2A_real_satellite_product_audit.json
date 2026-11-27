@@ -1,0 +1,77 @@
+{
+  "audit_phase": "4.10B-2A",
+  "audit_title": "Real Satellite Product Acquisition & Compatibility Audit",
+  "timestamp": "2026-09-26T07:25:00Z",
+  "mode": "STRICT_INSPECTION_PLANNING_ONLY",
+  "verdict": "REAL SATELLITE DATA STATUS: REQUIRES SOURCE ACCESS",
+  "adapter_capabilities": {
+    "module": "backend/app/satellite/adapter.py",
+    "supported_input_structures": ["2D_numpy_arrays", "2D_torch_tensors"],
+    "target_tensor_shape": [1, 4, 128, 128],
+    "target_dtype": "float32",
+    "normalization_range": [0.0, 1.0],
+    "channel_order": ["IR", "WV", "VIS", "PMW"],
+    "missing_file_reader": "HDF5_NetCDF_disk_parser"
+  },
+  "provider_status": {
+    "INSAT3DProvider": "STUB",
+    "INSAT3DRProvider": "STUB",
+    "MOSDACProvider": "STUB",
+    "live_network_active": false
+  },
+  "real_product_requirements": {
+    "required_for_first_validation": {
+      "channels": ["IR_10.8um", "WV_6.8um", "VIS_0.65um"],
+      "metadata": ["geostationary_navigation_grid", "utc_timestamp", "radiometric_calibration_scaling"]
+    },
+    "optional_future_validation": {
+      "channels": ["PMW_microwave_polar_overpass"]
+    }
+  },
+  "source_compatibility": {
+    "formats": ["HDF5", "NetCDF4", "GeoTIFF"],
+    "target_instrument": "ISRO_INSAT_3D_3DR_L1B"
+  },
+  "pmw_strategy": {
+    "case_a_dual_sensor": {
+      "optical_source": "INSAT_geostationary",
+      "pmw_source": "Polar_orbit_GPM_AMSR2",
+      "pmw_status": "OBSERVED"
+    },
+    "case_b_single_geostationary": {
+      "optical_source": "INSAT_geostationary",
+      "pmw_source": "NONE",
+      "pmw_status": "ZERO_FILLED",
+      "provenance_note": "Tensor compatibility only; not observed PMW"
+    }
+  },
+  "acquisition_plan": {
+    "method": "Open-access / archive sample granule in backend/data/raw/satellite_samples/",
+    "credentials_required_in_code": false,
+    "security_risk": "None (Offline files only)"
+  },
+  "success_criteria_phase_4_10B2": [
+    "Real satellite file can be read from disk",
+    "Required channels (IR, WV, VIS) extracted",
+    "Geospatial metadata interpreted",
+    "Cyclone anchor fix used for crop",
+    "Tensor shape is exactly (1, 4, 128, 128)",
+    "Pixel values are finite in [0.0, 1.0]",
+    "Channel order is [IR, WV, VIS, PMW]",
+    "Provenance identifies real source",
+    "PMW status is honest (OBSERVED vs ZERO_FILLED)",
+    "Existing checkpoint hashes remain identical",
+    "AnchoredCenterDetector accepts tensor"
+  ],
+  "files_inspected": [
+    "backend/app/satellite/adapter.py",
+    "backend/app/satellite/provider.py",
+    "backend/app/data/provider.py",
+    "backend/scripts/center_dataset.py",
+    "backend/scripts/verify_center_dataset.py",
+    "backend/data/processed/center_detection/split_manifest.json",
+    "backend/app/ml/center_detection.py",
+    "backend/app/ml/service.py",
+    "backend/tests/test_satellite_adapter.py"
+  ]
+}

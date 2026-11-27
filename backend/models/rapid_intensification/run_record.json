@@ -1,0 +1,7 @@
+{
+    "model_name": "RIPrediction-v1",
+    "timestamp": "2026-09-09T04:18:23.381573",
+    "epochs_run": 50,
+    "best_val_loss": 1.5958971971644464,
+    "device": "cpu"
+}

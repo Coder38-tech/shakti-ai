@@ -1,0 +1,84 @@
+{
+  "report_name": "Phase 4.6B Anchored Center Detection Production Integration Report",
+  "project": "CYCLONE SHAKTI",
+  "timestamp": "2026-09-25T13:36:00+05:30",
+  "status": "COMPLETED",
+  "is_phase_4_6b_complete": true,
+  "checkpoint_integrity": {
+    "anchored_best_candidate.pt": {
+      "size_bytes": 45131907,
+      "sha256_before": "19876F9F6A4C510FD0BA01BFC5265AD7F9BB02487A0EDDCD99865D39565EABBD",
+      "sha256_after": "19876F9F6A4C510FD0BA01BFC5265AD7F9BB02487A0EDDCD99865D39565EABBD",
+      "status": "BYTE_PERFECT_MATCH"
+    },
+    "best_candidate.pt": {
+      "size_bytes": 44802123,
+      "sha256_before": "4498A7E76E05B2428BAE717D0EF6349323D13183D03E54118C4D40E0C2F3DA18",
+      "sha256_after": "4498A7E76E05B2428BAE717D0EF6349323D13183D03E54118C4D40E0C2F3DA18",
+      "status": "BYTE_PERFECT_MATCH"
+    },
+    "best.pt": {
+      "size_bytes": 44780811,
+      "sha256_before": "56D075E2D255E0D08C53B241B2313BCE99D29AA9F6B8C556B835EB3A646C9667",
+      "sha256_after": "56D075E2D255E0D08C53B241B2313BCE99D29AA9F6B8C556B835EB3A646C9667",
+      "status": "BYTE_PERFECT_MATCH"
+    }
+  },
+  "files_inspected": [
+    "backend/app/ml/service.py",
+    "backend/app/ml/center_detection.py",
+    "backend/app/api/routes/cyclones.py",
+    "backend/app/api/routes/ml.py",
+    "backend/app/schemas/ml.py",
+    "backend/app/models/cyclone.py",
+    "backend/app/repositories/base.py",
+    "backend/app/repositories/cyclone.py",
+    "backend/app/services/ingestion_service.py",
+    "backend/tests/test_anchored_center_integration.py",
+    "backend/tests/test_ml.py",
+    "backend/tests/test_e2e.py",
+    "backend/tests/test_data_layer.py"
+  ],
+  "files_modified": [
+    "backend/app/repositories/cyclone.py",
+    "backend/app/api/routes/ml.py",
+    "backend/tests/test_anchored_center_integration.py"
+  ],
+  "files_created": [
+    "backend/models/center_detector/phase_4_6B_integration_report.json",
+    "backend/models/center_detector/phase_4_6B_integration_report.md"
+  ],
+  "architecture_details": {
+    "database_lookup": "RepositoryCyclone.get_latest_prior_observation queried with strict cyclone_id isolation, valid coordinate bounds (lat in [-90, 90], lon in [-180, 180], non-null, non-NaN, non-Inf), and timestamp strictly earlier than target timestamp.",
+    "delta_time_calculation": "Elapsed time dt_hours = (current_timestamp - previous_timestamp).total_seconds() / 3600.0, handling mixed timezone offsets cleanly.",
+    "provenance_values": {
+      "MODEL_PREDICTED_ANCHORED": "Anchored relative model predicted displacement vector from authoritative prior observation.",
+      "DATABASE_OBSERVED": "Authoritative observation retrieved directly from database.",
+      "FALLBACK_NO_ANCHOR": "No prior geographic observation available (initial cyclogenesis / missing record). Confidence explicitly 0.0 with no fabricated coordinates."
+    },
+    "dateline_handling": "Circular longitude wrapping in [-180, 180] preserving boundary crossings at +/-180 deg."
+  },
+  "test_suite_results": {
+    "test_1_multiple_historical_observations": "PASSED - Selected prior observation at t-3h, dt=3.0h, produced anchored prediction",
+    "test_2_first_observation_fallback": "PASSED - Returned FALLBACK_NO_ANCHOR, status INITIAL_OBSERVATION_NO_ANCHOR, confidence 0.0, lat/lon null",
+    "test_3_interleaved_cyclones_zero_leakage": "PASSED - Strict cyclone_id isolation verified across interleaved timestamp records",
+    "test_4_dateline_wrapping": "PASSED - Boundary crossing verified at +179.8 and -179.8 degrees",
+    "test_5_missing_or_invalid_coordinate_handling": "PASSED - Skipped invalid coordinates and selected latest earlier valid observation",
+    "test_6_large_time_gap_metadata_and_warnings": "PASSED - Calculated dt accurately and attached operational gap warning flags (>12h, >24h)"
+  },
+  "ml_endpoint_smoke_test_results": {
+    "GET /api/v1/health": "200 OK (operational)",
+    "GET /api/v1/models": "200 OK (4 models registered)",
+    "GET /api/v1/ml/status": "200 OK (operational, center detector loaded on CUDA/CPU)",
+    "GET /api/v1/cyclones": "200 OK",
+    "POST /api/v1/ml/predict/intensity": "200 OK",
+    "POST /api/v1/ml/predict/ri": "200 OK",
+    "POST /api/v1/ml/predict/track": "200 OK (16 forecast points)",
+    "POST /api/v1/ml/predict/center": "200 OK (Anchored displacement & Fallback verified)"
+  },
+  "scientific_constraints_acknowledged": [
+    "Confidence remains uncalibrated (0.0).",
+    "No claim of operational/IMD-grade/satellite ground-truth accuracy.",
+    "Phase 4.6A robustness figures are empirical audit benchmarks, not operational error guarantees."
+  ]
+}

@@ -1,0 +1,136 @@
+{
+  "inspection_phase": "4.10B-2B",
+  "inspection_date": "2026-09-26T13:39:00+05:30",
+  "target_file": {
+    "relative_path": "backend/data/raw/satellite samples/3SIMG_25SEP2026_2330_L1B_STD_V01R00.h5",
+    "filename": "3SIMG_25SEP2026_2330_L1B_STD_V01R00.h5",
+    "file_size_bytes": 423544338,
+    "file_size_mb": 403.9233646392822,
+    "sha256": "28870c244a987b4b98ab6affe10e5bdd34ad422471bd2c2aba8c1544954e4e08",
+    "format": "HDF5-1.8.8",
+    "readability": "PASS"
+  },
+  "metadata_summary": {
+    "satellite_name": "INSAT-3DS",
+    "sensor_name": "IMAGER",
+    "processing_level": "L1B",
+    "product_type": "STANDARD (FULL DISK)",
+    "imaging_mode": "FULL FRAME",
+    "datum": "WGS84",
+    "ellipsoid": "WGS84",
+    "sub_satellite_longitude": 82.0,
+    "nominal_altitude_km": 36000.0,
+    "acquisition_start_time_utc": "2026-09-25T23:30:27.693Z",
+    "acquisition_end_time_utc": "2026-09-25T23:57:21.384Z",
+    "acquisition_date": "25SEP2026",
+    "acquisition_time_gmt": "2330",
+    "spatial_coverage": {
+      "upper_latitude": 81.04153,
+      "lower_latitude": -81.04153,
+      "left_longitude": 0.8432964,
+      "right_longitude": 163.15671
+    }
+  },
+  "channel_mapping": {
+    "IR": {
+      "dataset": "/IMG_TIR1",
+      "shape": [1, 2816, 2805],
+      "dtype": "uint16",
+      "resolution_km": 4.0,
+      "wavelength_um": 10.7842,
+      "bandwidth_um": 0.8986,
+      "fill_value": 1023,
+      "lookup_table_temp": "/IMG_TIR1_TEMP",
+      "lookup_table_radiance": "/IMG_TIR1_RADIANCE",
+      "temp_min_k": 180.0,
+      "temp_max_k": 340.0,
+      "status": "AVAILABLE"
+    },
+    "WV": {
+      "dataset": "/IMG_WV",
+      "shape": [1, 2816, 2805],
+      "dtype": "uint16",
+      "resolution_km": 4.0,
+      "wavelength_um": 6.824,
+      "bandwidth_um": 0.5154,
+      "fill_value": 1023,
+      "lookup_table_temp": "/IMG_WV_TEMP",
+      "lookup_table_radiance": "/IMG_WV_RADIANCE",
+      "temp_min_k": 180.0,
+      "temp_max_k": 329.52,
+      "status": "AVAILABLE"
+    },
+    "VIS": {
+      "dataset": "/IMG_VIS",
+      "shape": [1, 11264, 11220],
+      "dtype": "uint16",
+      "resolution_km": 1.0,
+      "wavelength_um": 0.6604,
+      "bandwidth_um": 0.2041,
+      "fill_value": 0,
+      "lookup_table_albedo": "/IMG_VIS_ALBEDO",
+      "lookup_table_radiance": "/IMG_VIS_RADIANCE",
+      "albedo_min_pct": 0.0,
+      "albedo_max_pct": 100.0,
+      "status": "AVAILABLE"
+    },
+    "PMW": {
+      "dataset": null,
+      "status": "NOT_PRESENT",
+      "handling": "ZERO_FILLED",
+      "comment": "PMW is not present on INSAT-3DS geostationary payload. Filled with zeros for 4-channel tensor."
+    }
+  },
+  "navigation": {
+    "grid_tir_wv": {
+      "latitude_dataset": "/Latitude",
+      "longitude_dataset": "/Longitude",
+      "shape": [2816, 2805],
+      "dtype": "int16",
+      "scale_factor": 0.01,
+      "add_offset": 0.0,
+      "fill_value": 32767,
+      "valid_pixel_pct": 72.94
+    },
+    "grid_vis": {
+      "latitude_dataset": "/Latitude_VIS",
+      "longitude_dataset": "/Longitude_VIS",
+      "shape": [11264, 11220],
+      "dtype": "int32",
+      "scale_factor": 0.001,
+      "add_offset": 0.0,
+      "fill_value": 327670
+    },
+    "crop_500km_feasibility": "YES"
+  },
+  "checkpoint_immutability": {
+    "backend/models/center_detector/best.pt": {
+      "sha256": "56d075e2d255e0d08c53b241b2313bce99d29aa9f6b8c556b835eb3a646c9667",
+      "status": "UNMODIFIED"
+    },
+    "backend/models/center_detector/best_candidate.pt": {
+      "sha256": "4498a7e76e05b2428bae717d0ef6349323d13183d03e54118c4d40e0c2f3da18",
+      "status": "UNMODIFIED"
+    },
+    "backend/models/center_detector/anchored_best_candidate.pt": {
+      "sha256": "19876f9f6a4c510fd0ba01bfc5265ad7f9bb02487a0eddcd99865d39565eabbd",
+      "status": "UNMODIFIED"
+    }
+  },
+  "compatibility_assessment": {
+    "A_hdf5_readability": "PASS",
+    "B_ir_availability": "PASS",
+    "C_wv_availability": "PASS",
+    "D_vis_availability": "PASS",
+    "E_pmw_availability": "PARTIAL (ZERO_FILLED)",
+    "F_calibration_information": "PASS",
+    "G_timestamp_availability": "PASS",
+    "H_navigation_availability": "PASS",
+    "I_geographic_crop_feasibility": "PASS",
+    "J_channel_co_registration": "PASS",
+    "K_normalization_feasibility": "PASS",
+    "L_adapter_compatibility": "PASS",
+    "M_anchored_center_detector_tensor_compatibility": "PASS"
+  },
+  "final_status": "COMPATIBLE WITH TRANSFORMATIONS"
+}

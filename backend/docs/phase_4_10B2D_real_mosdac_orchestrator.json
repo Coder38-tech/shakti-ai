@@ -1,0 +1,68 @@
+{
+  "phase": "4.10B-2D",
+  "execution_timestamp": "2026-09-26T23:54:00+05:30",
+  "status": "PASS — REAL SATELLITE DATA INTEGRATED",
+  "architecture_summary": {
+    "orchestrator_module": "backend/app/services/orchestrator_service.py",
+    "parser_module": "backend/app/satellite/hdf5_parser.py",
+    "adapter_module": "backend/app/satellite/adapter.py",
+    "endpoint": "POST /api/v1/ml/forecast",
+    "endpoint_alias": "POST /api/v1/ml/orchestrate"
+  },
+  "satellite_integration": {
+    "source_file": "backend/data/raw/satellite samples/3SIMG_25SEP2026_2330_L1B_STD_V01R00.h5",
+    "file_sha256": "28870c244a987b4b98ab6affe10e5bdd34ad422471bd2c2aba8c1544954e4e08",
+    "satellite": "INSAT-3DS",
+    "sensor": "IMAGER",
+    "observation_timestamp_utc": "2026-09-25T23:30:27.693Z",
+    "observation_timestamp_ist": "2026-09-26T05:00:27.693+05:30",
+    "channels_extracted": ["IR (/IMG_TIR1)", "WV (/IMG_WV)", "VIS (/IMG_VIS)", "PMW (ZERO_FILLED)"],
+    "tensor_shape": [1, 4, 128, 128],
+    "tensor_dtype": "torch.float32",
+    "pmw_status": "ZERO_FILLED",
+    "provenance_tag": "REAL_MOSDAC_INSAT3DS"
+  },
+  "provenance_structure": {
+    "baseline_data": "DATABASE_OBSERVED",
+    "satellite": "REAL_MOSDAC_INSAT3DS",
+    "center": "MODEL_PREDICTED_ANCHORED",
+    "intensity": "MODEL_PREDICTED",
+    "rapid_intensification": "MODEL_PREDICTED",
+    "track_forecast": "MODEL_PREDICTED"
+  },
+  "checkpoint_immutability": {
+    "backend/models/center_detector/best.pt": {
+      "sha256": "56d075e2d255e0d08c53b241b2313bce99d29aa9f6b8c556b835eb3a646c9667",
+      "status": "UNMODIFIED"
+    },
+    "backend/models/center_detector/best_candidate.pt": {
+      "sha256": "4498a7e76e05b2428bae717d0ef6349323d13183d03e54118c4d40e0c2f3da18",
+      "status": "UNMODIFIED"
+    },
+    "backend/models/center_detector/anchored_best_candidate.pt": {
+      "sha256": "19876f9f6a4c510fd0ba01bfc5265ad7f9bb02487a0eddcd99865d39565eabbd",
+      "status": "UNMODIFIED"
+    }
+  },
+  "performance_cpu_ms": {
+    "hdf5_parse_and_windowing_ms": 1825.0,
+    "center_detector_inference_ms": 126.7,
+    "intensity_inference_ms": 0.5,
+    "ri_inference_ms": 0.5,
+    "track_inference_ms": 1.2,
+    "total_unified_forecast_latency_ms": 2302.0
+  },
+  "test_summary": {
+    "real_mosdac_orchestrator_tests": "5/5 PASSED",
+    "real_mosdac_parser_tests": "20/20 PASSED",
+    "satellite_adapter_tests": "9/9 PASSED",
+    "unified_orchestrator_tests": "5/5 PASSED",
+    "total_tests_passed": 39,
+    "total_tests_failed": 0
+  },
+  "disclaimers": [
+    "This phase validates integration with a manually acquired real MOSDAC INSAT-3DS HDF5 product. It does not constitute automated live MOSDAC acquisition.",
+    "Successful inference does not establish scientific accuracy of the center prediction.",
+    "Confidence score is uncalibrated and remains 0.0."
+  ]
+}

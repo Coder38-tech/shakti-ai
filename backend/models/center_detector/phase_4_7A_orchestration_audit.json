@@ -1,0 +1,141 @@
+﻿{
+  "audit_version": "1.0.0",
+  "phase": "4.7A",
+  "project": "CYCLONE SHAKTI AI",
+  "timestamp": "2026-09-25T13:17:00Z",
+  "status": "COMPLETED",
+  "summary": "Comprehensive audit of existing ML pipelines, dependencies, database flows, API routes, and frontend consumption. All four ML models operate independently with no unified orchestration layer currently active.",
+  "files_inspected": [
+    "backend/app/ml/service.py",
+    "backend/app/ml/center_detection.py",
+    "backend/app/ml/intensity.py",
+    "backend/app/ml/rapid_intensification.py",
+    "backend/app/ml/track.py",
+    "backend/app/ml/base.py",
+    "backend/app/models/cyclone.py",
+    "backend/app/models/prediction.py",
+    "backend/app/models/registry.py",
+    "backend/app/repositories/cyclone.py",
+    "backend/app/repositories/base.py",
+    "backend/app/services/ingestion_service.py",
+    "backend/app/api/routes/ml.py",
+    "backend/app/api/routes/cyclones.py",
+    "backend/app/api/routes/models.py",
+    "backend/app/api/routes/health.py",
+    "backend/app/api/routes/ai.py",
+    "backend/app/ai/state.py",
+    "backend/app/schemas/ml.py",
+    "backend/app/schemas/cyclone.py",
+    "lib/api/client.ts",
+    "types/cyclone.ts",
+    "app/(main)/track-forecast/page.tsx",
+    "app/(main)/live-analysis/page.tsx",
+    "app/(main)/model-performance/page.tsx"
+  ],
+  "models": {
+    "center_detector": {
+      "name": "AnchoredCenterDetection-v1",
+      "architecture": "AnchoredResNet18_4Channel (Visual 512 + Kinematic Prior 128 = 640 fusion)",
+      "checkpoint": "models/center_detector/anchored_best_candidate.pt",
+      "inputs": {
+        "visual": "4-channel satellite tensor (B, 4, 128, 128) [IR, WV, VIS, PMW]",
+        "prior": "[prev_lat / 90.0, prev_lon / 180.0, dt_hours / 24.0]"
+      },
+      "outputs": {
+        "predicted_latitude": "prev_lat + (delta_lat_norm * 10.0)",
+        "predicted_longitude": "prev_lon + (delta_lon_norm * 10.0) with circular wrapping [-180, 180]",
+        "confidence": 0.0
+      },
+      "provenance": ["MODEL_PREDICTED_ANCHORED", "FALLBACK_NO_ANCHOR"]
+    },
+    "intensity_estimator": {
+      "name": "IntensityEstimation-v1",
+      "architecture": "MLP (4 -> 64 -> 32 -> 1)",
+      "checkpoint": "models/intensity/best.pt",
+      "inputs": "[lat / 30.0, (lon - 40.0) / 60.0, (year - 1990.0) / 33.0, month / 12.0]",
+      "outputs": {
+        "maximum_wind_knots": "float",
+        "maximum_wind_kmh": "maximum_wind_knots * 1.852",
+        "category": "IMD 8-stage categorization"
+      },
+      "provenance": ["MODEL_PREDICTED"]
+    },
+    "ri_predictor": {
+      "name": "RIPrediction-v1",
+      "architecture": "Binary Classifier MLP (4 -> 64 -> Dropout(0.3) -> 1 -> Sigmoid)",
+      "checkpoint": "models/rapid_intensification/best.pt",
+      "inputs": "[lat / 30.0, (lon - 40.0) / 60.0, wind_knots / 150.0, month / 12.0]",
+      "outputs": {
+        "risk_probability": "float [0.0, 1.0]",
+        "is_ri_expected": "boolean (prob > 0.5)",
+        "classification": "Rapid Intensification Expected | No Rapid Intensification"
+      },
+      "provenance": ["MODEL_PREDICTED"]
+    },
+    "track_predictor": {
+      "name": "TrackForecasting-v1",
+      "architecture": "LSTM (input_size=4, hidden=128, layers=2) + Linear(128, 32)",
+      "checkpoint": "models/track_predictor/best.pt",
+      "inputs": "Tensor (1, 8, 4) where each step = [lat/30.0, (lon-40.0)/60.0, wind/150.0, (pressure-900.0)/150.0]",
+      "outputs": {
+        "forecast_points": "16 timesteps (+3h to +48h in 3-hourly intervals)",
+        "coordinates": "[pred_lat_norm * 30.0, (pred_lon_norm * 60.0) + 40.0]"
+      },
+      "provenance": ["MODEL_PREDICTED"]
+    }
+  },
+  "existing_orchestration_status": {
+    "is_orchestrated": false,
+    "current_state": "All 4 models are executed strictly via separate HTTP endpoints. Frontend client currently handles ad-hoc sequential fetching and manual assembly.",
+    "backend_orchestrator_service": null,
+    "stub_references": [
+      "backend/app/services/ingestion_service.py: line 43 comment '# In actual implementation: parse data, if new cyclone found, trigger ml_orchestrator'",
+      "backend/app/ai/state.py: AgentState typed dict for LangGraph workflow (Phase 5)"
+    ]
+  },
+  "scientific_risks": [
+    {
+      "risk": "Error Cascading / Distribution Shift",
+      "severity": "HIGH",
+      "description": "Feeding unanchored or noisy predicted center coordinates directly into TrackPredictor as ground-truth observations will degrade forecast quality because TrackPredictor was trained on official IBTrACS/IMD best-track observations."
+    },
+    {
+      "risk": "Track History Length Constraint",
+      "severity": "HIGH",
+      "description": "Track model strictly requires exactly 8 sequential 3-hourly observations (24h history). Cyclones with <8 observations cannot be tracked directly without deterministic padding or an explicit fallback."
+    },
+    {
+      "risk": "Uncalibrated Confidence Metrics",
+      "severity": "MEDIUM",
+      "description": "All 4 models output raw regression/classification values; confidence is hardcoded to 0.0. Presenting synthetic confidence numbers would violate scientific integrity."
+    },
+    {
+      "risk": "Temporal / Time-Gap Degradation",
+      "severity": "MEDIUM",
+      "description": "Anchored center detector assumes dt is typically 3h to 6h. When observations exceed 12h-24h, linear kinematic displacement assumption variance increases significantly."
+    }
+  ],
+  "missing_components": {
+    "orchestration_service": "A centralized backend service that accepts a cyclone_id and/or current observation, resolves prior database context, orchestrates safe model execution in topological order, and formats a unified cyclone intelligence payload.",
+    "unified_endpoint": "A dedicated POST /api/v1/ml/forecast or POST /api/v1/ml/orchestrate endpoint returning the complete multi-modal cyclone state with granular provenance tags."
+  },
+  "phase_4_7B_plan": {
+    "objective": "Implement Cyclone Shakti Unified ML Orchestration Engine preserving all checkpoints, architectures, database schemas, and existing routes.",
+    "target_files_to_create": [
+      "backend/app/services/orchestrator_service.py",
+      "backend/app/schemas/orchestrator.py"
+    ],
+    "target_files_to_update": [
+      "backend/app/api/routes/ml.py"
+    ],
+    "files_forbidden_to_modify": [
+      "backend/models/* (all checkpoints)",
+      "backend/app/ml/center_detection.py",
+      "backend/app/ml/intensity.py",
+      "backend/app/ml/rapid_intensification.py",
+      "backend/app/ml/track.py",
+      "backend/app/models/cyclone.py",
+      "backend/app/models/prediction.py"
+    ]
+  }
+}

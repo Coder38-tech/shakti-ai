@@ -1,0 +1,53 @@
+{
+  "phase": "4.10B-2E",
+  "name": "REAL MOSDAC SATELLITE FRONTEND INTEGRATION",
+  "status": "PASS",
+  "timestamp": "2026-09-26T23:58:00+05:30",
+  "api_integration": {
+    "endpoint": "POST /api/v1/ml/forecast",
+    "request_parameters": {
+      "cyclone_id": "string",
+      "satellite_source": "REAL_MOSDAC_FILE",
+      "crop_size_km": 500.0
+    },
+    "unified": true
+  },
+  "ui_components_updated": [
+    "types/cyclone.ts",
+    "app/(main)/satellite-analysis/page.tsx"
+  ],
+  "provenance_mapping": {
+    "baseline_data": "DATABASE_OBSERVED",
+    "satellite": "REAL_MOSDAC_INSAT3DS",
+    "center": "MODEL_PREDICTED_ANCHORED",
+    "intensity": "MODEL_PREDICTED",
+    "rapid_intensification": "MODEL_PREDICTED",
+    "track_forecast": "MODEL_PREDICTED"
+  },
+  "satellite_metadata": {
+    "satellite": "INSAT-3DS",
+    "sensor": "IMAGER",
+    "product": "3SIMG_L1B_STD",
+    "channels": ["IR", "WV", "VIS", "PMW"],
+    "available_channels": ["IR", "WV", "VIS"],
+    "zero_filled_channels": ["PMW"],
+    "tensor_shape": [1, 4, 128, 128],
+    "crop_size_km": 500.0,
+    "confidence_status": "UNCALIBRATED"
+  },
+  "pmw_limitation_statement": "PMW is unavailable in the INSAT-3DS geostationary product and is zero-filled to satisfy the existing model tensor contract.",
+  "labels": {
+    "source_badge": "REAL MOSDAC / INSAT-3DS",
+    "status_badge": "OFFLINE VERIFIED PRODUCT",
+    "center_anchor_badge": "DATABASE_OBSERVED",
+    "center_pred_badge": "MODEL_PREDICTED_ANCHORED",
+    "confidence_badge": "UNCALIBRATED"
+  },
+  "verification": {
+    "fake_imagery_present": false,
+    "live_claim_present": false,
+    "checkpoints_modified": false,
+    "models_retrained": false,
+    "typecheck_status": "PASS"
+  }
+}

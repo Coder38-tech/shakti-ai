@@ -1,0 +1,152 @@
+{
+  "phase": "4.10B-2C",
+  "execution_timestamp": "2026-09-26T23:42:00+05:30",
+  "status": "PASS — REAL DATA INFERENCE VERIFIED",
+  "input_product": {
+    "file_path": "backend/data/raw/satellite samples/3SIMG_25SEP2026_2330_L1B_STD_V01R00.h5",
+    "filename": "3SIMG_25SEP2026_2330_L1B_STD_V01R00.h5",
+    "file_size_bytes": 423544338,
+    "sha256": "28870c244a987b4b98ab6affe10e5bdd34ad422471bd2c2aba8c1544954e4e08",
+    "satellite": "INSAT-3DS",
+    "sensor": "IMAGER",
+    "product_level": "L1B_STD",
+    "observation_start_utc": "2026-09-25T23:30:27.693Z",
+    "observation_start_ist": "2026-09-26T05:00:27.693+05:30"
+  },
+  "datasets_used": {
+    "IR": {
+      "dataset": "/IMG_TIR1",
+      "native_shape": [1, 2816, 2805],
+      "native_resolution": "4km",
+      "calibration_lut": "/IMG_TIR1_TEMP",
+      "lut_unit": "Kelvin",
+      "normalization": "(TB - 180.0) / (340.0 - 180.0)"
+    },
+    "WV": {
+      "dataset": "/IMG_WV",
+      "native_shape": [1, 2816, 2805],
+      "native_resolution": "4km",
+      "calibration_lut": "/IMG_WV_TEMP",
+      "lut_unit": "Kelvin",
+      "normalization": "(TB - 180.0) / (330.0 - 180.0)"
+    },
+    "VIS": {
+      "dataset": "/IMG_VIS",
+      "native_shape": [1, 11264, 11220],
+      "native_resolution": "1km",
+      "calibration_lut": "/IMG_VIS_ALBEDO",
+      "lut_unit": "Percent",
+      "normalization": "Albedo / 100.0",
+      "spatial_resampling": "512x512 downsampled to 128x128 via area interpolation"
+    },
+    "PMW": {
+      "dataset": null,
+      "status": "ZERO_FILLED",
+      "handling": "Zeros tensor (128, 128)",
+      "comment": "Unavailable in INSAT-3DS geostationary payload"
+    },
+    "Navigation": {
+      "latitude_dataset": "/Latitude",
+      "longitude_dataset": "/Longitude",
+      "native_shape": [2816, 2805],
+      "scale_factor": 0.01,
+      "fill_value": 32767
+    }
+  },
+  "crop_and_navigation": {
+    "anchor_latitude": 15.4,
+    "anchor_longitude": 86.3,
+    "crop_size_km": 500.0,
+    "grid_row_index_4k": 991,
+    "grid_col_index_4k": 1516,
+    "matched_latitude": 15.41,
+    "matched_longitude": 86.29,
+    "coordinate_error_deg": 0.0141,
+    "crop_window_4k": [927, 1055, 1452, 1580],
+    "crop_window_1k": [3708, 4220, 5808, 6320],
+    "spatial_bounds": {
+      "min_latitude": 13.0,
+      "max_latitude": 17.91,
+      "min_longitude": 83.85,
+      "max_longitude": 88.77
+    }
+  },
+  "tensor_validation": {
+    "shape": [1, 4, 128, 128],
+    "dtype": "torch.float32",
+    "channel_order": ["IR", "WV", "VIS", "PMW"],
+    "has_nan": false,
+    "has_inf": false,
+    "min_val": 0.0,
+    "max_val": 0.7343393564224243,
+    "mean_val": 0.28836461901664734,
+    "channel_stats": {
+      "IR": {
+        "min": 0.30220794677734375,
+        "max": 0.7343393564224243,
+        "mean": 0.7180165648460388,
+        "raw_tb_min_k": 228.353271484375,
+        "raw_tb_max_k": 297.4942932128906
+      },
+      "WV": {
+        "min": 0.2798626720905304,
+        "max": 0.4553513526916504,
+        "mean": 0.43544191122055054,
+        "raw_tb_min_k": 221.97940063476562,
+        "raw_tb_max_k": 248.30270385742188
+      },
+      "VIS": {
+        "min": 0.0,
+        "max": 0.0,
+        "mean": 0.0,
+        "note": "Night-time observation (23:30 UTC / 05:00 IST)"
+      },
+      "PMW": {
+        "min": 0.0,
+        "max": 0.0,
+        "mean": 0.0,
+        "status": "ZERO_FILLED"
+      }
+    },
+    "provenance": "REAL_MOSDAC_INSAT3DS",
+    "pmw_status": "ZERO_FILLED"
+  },
+  "center_model_inference": {
+    "model_name": "AnchoredCenterDetector",
+    "checkpoint": "backend/models/center_detector/anchored_best_candidate.pt",
+    "anchor_latitude": 15.4,
+    "anchor_longitude": 86.3,
+    "delta_time_hours": 3.0,
+    "inference_status": "SUCCESS",
+    "inference_time_ms": 126.73,
+    "prediction": {
+      "predicted_latitude": 15.7005,
+      "predicted_longitude": 86.7729,
+      "delta_latitude": 0.3005,
+      "delta_longitude": 0.4729,
+      "confidence": 0.0
+    },
+    "provenance": "MODEL_PREDICTED_ANCHORED",
+    "confidence_calibration_status": "UNCALIBRATED (Set to 0.0)"
+  },
+  "checkpoint_immutability": {
+    "backend/models/center_detector/best.pt": {
+      "sha256": "56d075e2d255e0d08c53b241b2313bce99d29aa9f6b8c556b835eb3a646c9667",
+      "status": "UNMODIFIED"
+    },
+    "backend/models/center_detector/best_candidate.pt": {
+      "sha256": "4498a7e76e05b2428bae717d0ef6349323d13183d03e54118c4d40e0c2f3da18",
+      "status": "UNMODIFIED"
+    },
+    "backend/models/center_detector/anchored_best_candidate.pt": {
+      "sha256": "19876f9f6a4c510fd0ba01bfc5265ad7f9bb02487a0eddcd99865d39565eabbd",
+      "status": "UNMODIFIED"
+    }
+  },
+  "test_results": {
+    "total_tests": 20,
+    "passed": 20,
+    "failed": 0,
+    "test_suite": "backend/tests/test_real_mosdac_parser.py"
+  }
+}

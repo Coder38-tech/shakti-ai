@@ -1,0 +1,20 @@
+{
+  "model_name": "CenterDetector-ResNet18-4Ch",
+  "best_epoch": 2,
+  "best_val_loss": 0.20191733751978194,
+  "total_time_sec": 566.63,
+  "history": [
+    {
+      "epoch": 1,
+      "train_loss": 0.282409,
+      "val_loss": 0.394059,
+      "duration_sec": 273.08
+    },
+    {
+      "epoch": 2,
+      "train_loss": 0.229248,
+      "val_loss": 0.201917,
+      "duration_sec": 292.54
+    }
+  ]
+}

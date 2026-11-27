@@ -1,0 +1,17 @@
+{
+  "model_name": "CenterDetector-ResNet18-4Ch-Candidate",
+  "checkpoint": "C:\\Users\\HP\\Downloads\\Cyclone.ai SIH Project-20260923T100149Z-1-001\\Cyclone.ai SIH Project\\backend\\models\\center_detector\\best_candidate.pt",
+  "test_samples": 2290,
+  "invalid_predictions": 0,
+  "metrics": {
+    "mean_distance_error_km": 11326.02,
+    "median_distance_error_km": 12019.31,
+    "p25_distance_error_km": 9473.5,
+    "p75_distance_error_km": 13953.21,
+    "min_distance_error_km": 111.09,
+    "max_distance_error_km": 17359.39,
+    "latitude_mae_deg": 8.3587,
+    "longitude_mae_deg": 124.2605
+  },
+  "checkpoint_reload_test": "PASSED"
+}

@@ -1,0 +1,7 @@
+{
+    "model_name": "TrackForecasting-v1",
+    "timestamp": "2026-09-09T04:22:00.811931",
+    "epochs_run": 50,
+    "best_val_loss": 0.0009839393053049862,
+    "device": "cpu"
+}

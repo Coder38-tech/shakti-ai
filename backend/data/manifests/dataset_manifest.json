@@ -1,0 +1,14 @@
+{
+    "source": "NOAA IBTrACS v04r01 NI",
+    "download_date": "2026-09-09T04:15:31.539155",
+    "total_storms": 226,
+    "total_observations": 11174,
+    "split": {
+        "train_years": "<2018",
+        "train_size": 8597,
+        "val_years": "2018-2020",
+        "val_size": 1253,
+        "test_years": ">=2021",
+        "test_size": 1324
+    }
+}

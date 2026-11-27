@@ -1,0 +1,93 @@
+{
+  "audit_phase": "4.9",
+  "audit_title": "End-to-End Data Provenance & Model Output Integrity Audit",
+  "timestamp": "2026-09-26T07:14:00Z",
+  "mode": "STRICT_INSPECTION_ONLY",
+  "verdict": "PROVENANCE STATUS: PASS",
+  "data_source_map": {
+    "database": {
+      "table_observations": "cyclone_observations",
+      "table_predictions": "predictions",
+      "storage_isolation": true,
+      "cross_table_pollution_possible": false
+    },
+    "models": {
+      "center_detector": {
+        "model_name": "AnchoredCenterDetection-v1",
+        "input_types": ["image_tensor_4channel", "prior_coordinates", "delta_time_hours"],
+        "provenance_anchored": "MODEL_PREDICTED_ANCHORED",
+        "provenance_fallback": "FALLBACK_NO_ANCHOR",
+        "status_fallback": "INITIAL_OBSERVATION_NO_ANCHOR",
+        "fabricates_coordinates": false
+      },
+      "intensity_estimator": {
+        "model_name": "IntensityEstimation-v1",
+        "input_types": ["latitude", "longitude", "year", "month"],
+        "provenance": "MODEL_PREDICTED",
+        "unit_conversion": "knots_to_kmh"
+      },
+      "ri_predictor": {
+        "model_name": "RIPrediction-v1",
+        "input_types": ["latitude", "longitude", "wind_knots", "month"],
+        "provenance": "MODEL_PREDICTED",
+        "hardcoded_probability": false
+      },
+      "track_predictor": {
+        "model_name": "TrackForecasting-v1",
+        "input_types": ["8_sequential_3hourly_observations"],
+        "horizon": "+3h_to_+48h_16_points",
+        "provenance_valid": "MODEL_PREDICTED",
+        "provenance_insufficient": "INSUFFICIENT_OBSERVATIONS",
+        "synthetic_padding": false,
+        "inserts_into_ground_truth": false
+      }
+    }
+  },
+  "provenance_audit": {
+    "center_provenance": "PASS",
+    "intensity_provenance": "PASS",
+    "ri_provenance": "PASS",
+    "track_provenance": "PASS",
+    "orchestrator_provenance": "PASS",
+    "frontend_provenance": "PASS",
+    "confidence_audit": {
+      "status": "PASS",
+      "backend_value": 0.0,
+      "calibrated": false,
+      "frontend_display": "Uncalibrated",
+      "false_claims": false
+    },
+    "satellite_audit": {
+      "status": "PASS",
+      "live_connected": false,
+      "government_api_configured": false,
+      "frontend_truthfulness": "Truthful (Awaiting Government API Handshake)"
+    }
+  },
+  "integrity_risks": [],
+  "integrity_violations_found": false,
+  "files_inspected": [
+    "backend/app/models/cyclone.py",
+    "backend/app/models/prediction.py",
+    "backend/app/schemas/cyclone.py",
+    "backend/app/schemas/ml.py",
+    "backend/app/schemas/orchestrator.py",
+    "backend/app/services/orchestrator_service.py",
+    "backend/app/repositories/cyclone.py",
+    "backend/app/ml/service.py",
+    "backend/app/ml/center_detection.py",
+    "backend/app/ml/intensity.py",
+    "backend/app/ml/rapid_intensification.py",
+    "backend/app/ml/track.py",
+    "backend/app/satellite/provider.py",
+    "backend/app/api/routes/ml.py",
+    "backend/app/api/routes/cyclones.py",
+    "lib/api/client.ts",
+    "types/cyclone.ts",
+    "app/(main)/dashboard/page.tsx",
+    "app/(main)/cyclones/page.tsx",
+    "app/(main)/track-forecast/page.tsx",
+    "app/(main)/alerts/page.tsx",
+    "app/(main)/satellite-analysis/page.tsx"
+  ]
+}

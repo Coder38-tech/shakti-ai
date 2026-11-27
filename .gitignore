@@ -1,0 +1,20 @@
+node_modules/
+.next/
+.env
+.env.*
+!.env.example
+venv/
+venv_broken_backup/
+__pycache__/
+.pytest_cache/
+*.pyc
+*.log
+.git-backup/
+.git-corrupt-backup-20261127/
+.vercel/
+tsconfig.tsbuildinfo
+*.db
+*.part
+backend.zip
+backend/data/raw/satellite samples/
+backend/data/raw/satellite_uploads/

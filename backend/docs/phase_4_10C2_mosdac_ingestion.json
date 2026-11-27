@@ -1,0 +1,42 @@
+{
+  "phase": "4.10C-2",
+  "name": "AUTOMATED MOSDAC BACKGROUND INGESTION",
+  "status": "PASS",
+  "timestamp": "2026-09-27T00:13:55+05:30",
+  "operational_scope": {
+    "is_background_polling_implemented": true,
+    "service_reused": "backend/app/services/ingestion_service.py",
+    "scientific_disclaimer": "Phase 4.10C-2 introduces automated background MOSDAC ingestion. It does not establish scientific validation or prediction accuracy."
+  },
+  "polling_configuration": {
+    "MOSDAC_INGESTION_ENABLED": false,
+    "MOSDAC_POLL_INTERVAL_SECONDS": 1800,
+    "MOSDAC_DATASET_ID": "3SIMG_L1B_STD",
+    "MOSDAC_MAX_RETRIES": 3,
+    "MOSDAC_RETRY_DELAY_SECONDS": 30
+  },
+  "resilience": {
+    "duplicate_task_protection": true,
+    "missing_credentials_safe": true,
+    "network_failure_resilient": true,
+    "deduplication_engine": "SHA256_SET",
+    "anchor_handling": "INITIAL_OBSERVATION_NO_ANCHOR"
+  },
+  "real_sample_hash": {
+    "file": "backend/data/raw/satellite samples/3SIMG_25SEP2026_2330_L1B_STD_V01R00.h5",
+    "sha256": "28870c244a987b4b98ab6affe10e5bdd34ad422471bd2c2aba8c1544954e4e08",
+    "unmodified": true
+  },
+  "checkpoints_unmodified": {
+    "backend/models/center_detector/best.pt": "56d075e2d255e0d08c53b241b2313bce99d29aa9f6b8c556b835eb3a646c9667",
+    "backend/models/center_detector/best_candidate.pt": "4498a7e76e05b2428bae717d0ef6349323d13183d03e54118c4d40e0c2f3da18",
+    "backend/models/center_detector/anchored_best_candidate.pt": "19876f9f6a4c510fd0ba01bfc5265ad7f9bb02487a0eddcd99865d39565eabbd",
+    "backend/models/intensity/best.pt": "1d43bdf71bedcdb649629b854ea7451c8a439c3bd5f01650b3ffa89f55fce02f",
+    "backend/models/rapid_intensification/best.pt": "1501b3de4e56a2a1f69c10d7879f1daed41b96145ce6f4307f11b0b88513e1df",
+    "backend/models/track_predictor/best.pt": "cda673b6b4bb47401dc7addd19aeb64ad7083f6ee5804a320c3f3b151d61c78f"
+  },
+  "test_results": {
+    "test_mosdac_ingestion": "22/22 PASSED",
+    "complete_regression_suite": "72/72 PASSED"
+  }
+}

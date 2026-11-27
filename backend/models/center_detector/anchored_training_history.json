@@ -1,0 +1,26 @@
+{
+  "model_name": "AnchoredCenterDetector-ResNet18-4Ch",
+  "best_epoch": 3,
+  "best_val_loss": 0.05617612600326538,
+  "total_time_sec": 1131.03,
+  "history": [
+    {
+      "epoch": 1,
+      "train_loss": 0.059192,
+      "val_loss": 0.084714,
+      "duration_sec": 345.05
+    },
+    {
+      "epoch": 2,
+      "train_loss": 0.048999,
+      "val_loss": 0.111342,
+      "duration_sec": 410.27
+    },
+    {
+      "epoch": 3,
+      "train_loss": 0.047596,
+      "val_loss": 0.056176,
+      "duration_sec": 375.08
+    }
+  ]
+}

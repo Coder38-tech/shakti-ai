@@ -1,0 +1,7 @@
+{
+    "model_name": "IntensityEstimation-v1",
+    "timestamp": "2026-09-09T04:17:21.499703",
+    "epochs_run": 50,
+    "best_val_loss": 700.7708918030321,
+    "device": "cpu"
+}

@@ -1,0 +1,111 @@
+{
+  "phase": "4.10D-UI/UPLOAD",
+  "title": "Satellite Product Upload Implementation",
+  "implementation_timestamp": "2026-09-28T05:43:00Z",
+  "endpoint": {
+    "method": "POST",
+    "path": "/api/v1/ml/satellite/upload",
+    "content_type": "multipart/form-data",
+    "file_field": "file",
+    "max_size_bytes": 524288000,
+    "supported_extensions": [".h5", ".hdf5"],
+    "storage_path": "backend/data/raw/satellite_uploads/"
+  },
+  "validation": {
+    "extension_check": true,
+    "hdf5_magic_check": true,
+    "required_datasets": [
+      "/IMG_TIR1",
+      "/IMG_WV",
+      "/IMG_VIS",
+      "/Latitude",
+      "/Longitude"
+    ],
+    "calibration_datasets": [
+      "/IMG_TIR1_TEMP",
+      "/IMG_WV_TEMP",
+      "/IMG_VIS_ALBEDO"
+    ],
+    "nav_grid_validation": "2D, Latitude.shape == Longitude.shape",
+    "sha256_computed": true,
+    "metadata_extracted": ["satellite_name", "sensor_name", "product_type", "acquisition_start_time"]
+  },
+  "response_schema": {
+    "valid": "bool",
+    "filename": "str",
+    "file_path": "str (relative to data/raw/)",
+    "file_size_bytes": "int",
+    "sha256": "str",
+    "satellite": "str",
+    "sensor": "str",
+    "product": "str",
+    "product_type": "str",
+    "observation_timestamp_utc": "str | null",
+    "channels": {
+      "IR": "AVAILABLE",
+      "WV": "AVAILABLE",
+      "VIS": "AVAILABLE",
+      "PMW": "ZERO_FILLED"
+    },
+    "datasets_found": "list[str]",
+    "calibrations_found": "list[str]",
+    "provenance": "UPLOADED_MOSDAC_INSAT3DS",
+    "warnings": "list[str]"
+  },
+  "ml_handoff": {
+    "satellite_source_value": "UPLOADED_MOSDAC_INSAT3DS",
+    "satellite_file_path": "satellite_uploads/<filename>.h5",
+    "tensor_shape": [1, 4, 128, 128],
+    "pmw_status": "ZERO_FILLED",
+    "crop_size_km": 500.0,
+    "parser_reused": "app.satellite.hdf5_parser.RealMOSDACParser",
+    "adapter_reused": "app.satellite.adapter.SatelliteAdapter",
+    "orchestrator_reused": "app.services.orchestrator_service.CycloneIntelligenceOrchestrator"
+  },
+  "provenance": {
+    "satellite": "UPLOADED_MOSDAC_INSAT3DS",
+    "baseline_data": "DATABASE_OBSERVED",
+    "center": "MODEL_PREDICTED_ANCHORED",
+    "intensity": "MODEL_PREDICTED",
+    "rapid_intensification": "MODEL_PREDICTED",
+    "track_forecast": "MODEL_PREDICTED",
+    "pmw": "ZERO_FILLED"
+  },
+  "security": {
+    "path_traversal_protection": "Enforced via _resolve_safe_satellite_path, restricted to data/raw/",
+    "sanitized_errors": true,
+    "no_server_paths_exposed": true,
+    "no_credentials_exposed": true,
+    "max_file_size": "500 MB",
+    "reference_sample_protected": "data/raw/satellite samples/ not modifiable by upload"
+  },
+  "tests": {
+    "suite_file": "backend/tests/test_satellite_upload.py",
+    "tests": [
+      "test_upload_invalid_extension",
+      "test_upload_empty_file",
+      "test_upload_corrupt_hdf5",
+      "test_upload_hdf5_missing_required_datasets",
+      "test_upload_valid_insat3ds_hdf5",
+      "test_uploaded_product_unified_forecast_handoff",
+      "test_real_sample_hash_integrity"
+    ],
+    "results": "7/7 PASSED"
+  },
+  "checkpoints_unchanged": {
+    "anchored_best_candidate.pt": "19876f9f6a4c510fd0ba01bfc5265ad7f9bb02487a0eddcd99865d39565eabbd",
+    "best_candidate.pt": "4498a7e76e05b2428bae717d0ef6349323d13183d03e54118c4d40e0c2f3da18",
+    "center_best.pt": "56d075e2d255e0d08c53b241b2313bce99d29aa9f6b8c556b835eb3a646c9667",
+    "intensity_best.pt": "1d43bdf71bedcdb649629b854ea7451c8a439c3bd5f01650b3ffa89f55fce02f",
+    "ri_best.pt": "1501b3de4e56a2a1f69c10d7879f1daed41b96145ce6f4307f11b0b88513e1df",
+    "track_best.pt": "cda673b6b4bb47401dc7addd19aeb64ad7083f6ee5804a320c3f3b151d61c78f"
+  },
+  "reference_mosdac_sha256": "28870c244a987b4b98ab6affe10e5bdd34ad422471bd2c2aba8c1544954e4e08",
+  "limitations": [
+    "Upload overwrites same-named file (last write wins). Future: version uploads by timestamp.",
+    "File stays on backend for session lifetime; no TTL cleanup implemented.",
+    "PMW always ZERO_FILLED; PMW-capable satellite products would require separate parser extension.",
+    "Very large HDF5 files (>100 MB) may be slow to validate in test due to RAM constraints on the CI/test machine.",
+    "Upload UI is compact; advanced visualisation (false-colour channel preview) is not included in this phase."
+  ]
+}
