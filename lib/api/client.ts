@@ -192,169 +192,204 @@ export const apiClient = {
       longitude: number;
       wind_knots?: number;
       wind_speed?: number;
-      pressure_hpa?: number;
-      pressure?: number;
+      pressure_hpa?: number | null;
+      pressure?: number | null;
+      timestamp?: string;
     }>;
+    reference_timestamp?: string;
   }): Promise<BackendTrackResponse> => {
-    const formattedObs = payload.observations.map(obs => ({
-      latitude: obs.latitude,
-      longitude: obs.longitude,
-      wind_knots: obs.wind_knots ?? (obs.wind_speed ? obs.wind_speed / 1.852 : 35.0),
-      pressure_hpa: obs.pressure_hpa ?? obs.pressure ?? 995.0,
-    }));
+    if (!Array.isArray(payload.observations) || payload.observations.length !== 8) {
+      throw new Error('Track prediction requires exactly 8 historical 3-hourly observations.');
+    }
+
+    const formattedObs = payload.observations.map((obs, idx) => {
+      if (!Number.isFinite(obs.latitude) || !Number.isFinite(obs.longitude)) {
+        throw new Error(`Observation ${idx + 1} is missing valid geographic coordinates.`);
+      }
+      const hasWindKnots = obs.wind_knots !== undefined && obs.wind_knots !== null && Number.isFinite(obs.wind_knots);
+      const hasWindSpeed = obs.wind_speed !== undefined && obs.wind_speed !== null && Number.isFinite(obs.wind_speed);
+      if (!hasWindKnots && !hasWindSpeed) {
+        throw new Error(`Observation ${idx + 1} is missing sustained wind speed; refusing fabricated wind default.`);
+      }
+      const windKnots = hasWindKnots
+        ? Number(obs.wind_knots)
+        : Number(obs.wind_speed) / 1.852;
+
+      return {
+        latitude: obs.latitude,
+        longitude: obs.longitude,
+        wind_knots: windKnots,
+        pressure_hpa: obs.pressure_hpa ?? obs.pressure ?? null,
+        timestamp: obs.timestamp,
+      };
+    });
 
     return fetcher<BackendTrackResponse>('/ml/predict/track', {
       method: 'POST',
       body: JSON.stringify({
         cyclone_id: payload.cyclone_id,
         observations: formattedObs,
+        reference_timestamp: payload.reference_timestamp,
       }),
     });
   },
 
   // 7. HIGH-LEVEL TRACK FORECAST (Powered by unified backend orchestrator)
-  getTrackForecast: async (id: string, cachedCyclone?: BackendCyclone | Cyclone): Promise<TrackForecast> => {
-    try {
-      const unified = await apiClient.getUnifiedForecast(id);
-      const isDemo = id.includes('TEST') || id.startsWith('BOB-01-2026');
-      
-      const points = (unified.track_forecast?.forecast || []).map((pt) => ({
-        hour: pt.lead_hours,
-        coordinates: { lat: Number(pt.latitude.toFixed(2)), lon: Number(pt.longitude.toFixed(2)) },
-        windSpeed: unified.intensity?.maximum_sustained_wind_kmh || 65,
-        category: (unified.intensity?.classification as any) || 'Cyclonic Storm',
-        uncertaintyRadius: Math.round(pt.lead_hours * 2500 + 15000), // Standard expanding cone radius in meters
-      }));
+  getTrackForecast: async (id: string, _cachedCyclone?: BackendCyclone | Cyclone): Promise<TrackForecast> => {
+    const unified = await apiClient.getUnifiedForecast(id);
+    const isDemo = id.includes('TEST') || id.startsWith('BOB-01-2026');
+    const trackRes = unified.track_forecast;
+    const trackProvenance = unified.provenance?.track_forecast || 'UNAVAILABLE';
 
-      return {
-        cycloneId: id,
-        points,
-        landfall: null,
-        confidence: {
-          track: 0, // Uncalibrated in model
-          intensity: 0,
-          overall: 0,
-        },
-        isDemo: Boolean(isDemo),
-        issuedAt: unified.track_forecast?.generated_at || unified.timestamp,
-      };
-    } catch (err) {
-      console.warn(`Fallback to standalone track query for ${id}:`, err);
-      // Fallback to standalone endpoint without synthetic padding
-      const cyclone = cachedCyclone || await apiClient.getCycloneDetails(id);
-      const obs = (cyclone as BackendCyclone).observations || [];
-      if (obs.length < 8) {
-        return {
-          cycloneId: id,
-          points: [],
-          landfall: null,
-          confidence: { track: 0, intensity: 0, overall: 0 },
-          isDemo: Boolean(id.includes('TEST') || id.startsWith('BOB-01-2026')),
-          issuedAt: new Date().toISOString(),
-        };
-      }
-      const obsList = obs.slice(-8).map(o => ({
-        latitude: o.latitude,
-        longitude: o.longitude,
-        wind_knots: o.wind_speed ? o.wind_speed / 1.852 : (o.wind_knots || 45.0),
-        pressure_hpa: o.pressure || o.pressure_hpa || 990.0,
-      }));
-      const trackResult = await apiClient.predictTrack({ cyclone_id: id, observations: obsList });
-      const points = trackResult.forecast.map((pt) => ({
-        hour: pt.lead_hours,
-        coordinates: { lat: Number(pt.latitude.toFixed(2)), lon: Number(pt.longitude.toFixed(2)) },
-        windSpeed: (cyclone as any).wind_speed || (cyclone as any).windSpeed || 65,
-        category: ((cyclone as any).current_category || (cyclone as any).currentCategory || 'Cyclonic Storm') as any,
-        uncertaintyRadius: Math.round(pt.lead_hours * 2500 + 15000),
-      }));
-      return {
-        cycloneId: id,
-        points,
-        landfall: null,
-        confidence: { track: 0, intensity: 0, overall: 0 },
-        isDemo: Boolean(id.includes('TEST') || id.startsWith('BOB-01-2026')),
-        issuedAt: trackResult.generated_at,
-      };
-    }
+    const points = (trackRes?.forecast || []).map((pt) => ({
+      hour: pt.lead_hours,
+      forecastTimestamp: pt.forecast_timestamp,
+      coordinates: { lat: Number(pt.latitude.toFixed(2)), lon: Number(pt.longitude.toFixed(2)) },
+      windSpeed: null,
+      category: null,
+      uncertaintyRadius: null,
+    }));
+
+    const trackWarning = (unified.warnings || []).find((w) =>
+      w.toLowerCase().includes('track')
+    );
+
+    return {
+      cycloneId: id,
+      points,
+      landfall: null,
+      confidence: {
+        track: null,
+        intensity: null,
+        overall: null,
+      },
+      baseTimestamp: trackRes?.base_timestamp || null,
+      provenance: trackProvenance,
+      warnings: unified.warnings || [],
+      unavailableReason:
+        points.length === 0
+          ? trackWarning || 'Track forecast unavailable — insufficient valid observations.'
+          : null,
+      isDemo: Boolean(isDemo),
+      issuedAt: trackRes?.generated_at || unified.timestamp,
+    };
   },
 
   // 8. HIGH-LEVEL RAPID INTENSIFICATION (Powered by unified backend orchestrator)
-  getRIPrediction: async (id: string, cachedCyclone?: Cyclone | BackendCyclone): Promise<RIPrediction> => {
-    try {
-      const unified = await apiClient.getUnifiedForecast(id);
-      const riResult = unified.rapid_intensification;
-      const prob = riResult ? Math.round(riResult.risk_probability * 100) : 0;
-      let riskLevel: 'Low' | 'Moderate' | 'High' | 'Critical' = 'Low';
-      if (prob >= 75) riskLevel = 'Critical';
-      else if (prob >= 50) riskLevel = 'High';
-      else if (prob >= 25) riskLevel = 'Moderate';
+  getRIPrediction: async (
+    id: string,
+    cachedCyclone?: Cyclone | BackendCyclone,
+    telemetry?: IngestionTelemetry | null,
+    cachedMetrics?: ModelMetrics | null
+  ): Promise<RIPrediction> => {
+    const [unified, metricsData] = await Promise.all([
+      apiClient.getUnifiedForecast(id),
+      cachedMetrics !== undefined
+        ? Promise.resolve(cachedMetrics)
+        : apiClient.getMetrics().catch(() => null),
+    ]);
+    const riResult = unified.rapid_intensification;
+    const riMetrics = metricsData?.riDetails ?? null;
 
+    const satelliteSummary = telemetry
+      ? `Ingestion: ${telemetry.operational_status}${telemetry.last_processed_product ? ` (${telemetry.last_processed_product})` : ''}`
+      : (unified.provenance?.satellite ? `Satellite provenance: ${unified.provenance.satellite}` : 'Satellite telemetry unavailable');
+
+    if (!riResult || riResult.risk_probability === null || riResult.risk_probability === undefined) {
+      const riReason =
+        (unified.warnings || []).find((w) => w.toLowerCase().includes('ri')) ||
+        unified.provenance?.rapid_intensification ||
+        'RI prediction unavailable — observed wind speed missing.';
       return {
         cycloneId: id,
-        riskLevel,
-        probability: prob,
-        classification: riResult?.classification || (prob >= 50 ? 'Rapid Intensification Expected' : 'No Rapid Intensification Expected'),
+        isAvailable: false,
+        unavailableReason: riReason,
+        riskLevel: 'Unavailable',
+        probability: null,
+        rawProbability: null,
+        calibratedProbability: null,
+        decisionThreshold: null,
+        isExpected: null,
+        calibrationStatus: 'UNAVAILABLE',
+        classification: 'RI Unavailable',
         leadTime: '24h',
         thresholdDefinition: '≥30 knots increase in 24 hours (IMD/JTWC standard definition)',
         signals: {
-          windSpeedChange: unified.intensity?.maximum_sustained_wind_kmh ? `${Math.round(unified.intensity.maximum_sustained_wind_kmh)} km/h` : 'Observed baseline',
-          pressureTrend: unified.intensity?.central_pressure_hpa ? `${unified.intensity.central_pressure_hpa} hPa` : 'Unavailable',
+          windSpeedChange: (cachedCyclone as Cyclone | undefined)?.windSpeed
+            ? `${Math.round((cachedCyclone as Cyclone).windSpeed!)} km/h (Observed)`
+            : 'Unavailable',
+          pressureTrend: (cachedCyclone as Cyclone | undefined)?.pressure
+            ? `${(cachedCyclone as Cyclone).pressure} hPa`
+            : 'Unavailable',
           seaSurfaceTemp: 'Environmental data: Not available',
           oceanHeatContent: 'Environmental data: Not available',
-          temporalSatelliteFeatures: 'Satellite Feed: Not Connected (Awaiting MOSDAC/INSAT API Handshake)',
+          temporalSatelliteFeatures: satelliteSummary,
         },
         modelMetrics: {
-          precision: 0,
-          recall: 0,
-          evaluationDate: 'Pending Calibration',
-          limitationNote: 'Model confidence is uncalibrated. Output is for decision-support advisory only.',
-        },
-      };
-    } catch (err) {
-      console.warn(`Fallback to standalone RI query for ${id}:`, err);
-      const cyclone = cachedCyclone || await apiClient.getCyclone(id);
-      if (!cyclone) {
-        throw new Error(`Cyclone ${id} not found`);
-      }
-      const lat = (cyclone as any).coordinates?.lat || (cyclone as any).latitude || 15.0;
-      const lon = (cyclone as any).coordinates?.lon || (cyclone as any).longitude || 85.0;
-      const windKnots = (cyclone as any).windSpeed ? (cyclone as any).windSpeed / 1.852 : ((cyclone as any).wind_speed ? (cyclone as any).wind_speed / 1.852 : 45.0);
-
-      const riResult = await apiClient.predictRI({
-        cyclone_id: id,
-        latitude: lat,
-        longitude: lon,
-        wind_knots: windKnots,
-        month: new Date().getMonth() + 1,
-      });
-
-      let riskLevel: 'Low' | 'Moderate' | 'High' | 'Critical' = 'Low';
-      if (riResult.risk_probability >= 0.75) riskLevel = 'Critical';
-      else if (riResult.risk_probability >= 0.50) riskLevel = 'High';
-      else if (riResult.risk_probability >= 0.25) riskLevel = 'Moderate';
-
-      return {
-        cycloneId: id,
-        riskLevel,
-        probability: Math.round(riResult.risk_probability * 100),
-        classification: riResult.classification,
-        leadTime: '24h',
-        thresholdDefinition: '≥30 knots increase in 24 hours (IMD/JTWC standard definition)',
-        signals: {
-          windSpeedChange: `${(cyclone as any).windSpeed || (cyclone as any).wind_speed ? `${Math.round((cyclone as any).windSpeed || (cyclone as any).wind_speed)} km/h` : 'Observed baseline'}`,
-          pressureTrend: `${(cyclone as any).pressure ? `${(cyclone as any).pressure} hPa` : 'Unavailable'}`,
-          seaSurfaceTemp: 'Environmental data: Not available',
-          oceanHeatContent: 'Environmental data: Not available',
-          temporalSatelliteFeatures: 'Satellite Feed: Not Connected (Awaiting MOSDAC/INSAT API Handshake)',
-        },
-        modelMetrics: {
-          precision: 0,
-          recall: 0,
-          evaluationDate: 'Pending Calibration',
-          limitationNote: 'Model confidence is uncalibrated. Output is for decision-support advisory only.',
+          precision: riMetrics ? riMetrics.precision : null,
+          recall: riMetrics ? riMetrics.recall : null,
+          evaluationDate: riMetrics
+            ? `Test Set Benchmark (Raw Classifier, N=${riMetrics.sampleCount})`
+            : 'Test benchmark metrics unavailable',
+          limitationNote: riReason,
         },
       };
     }
+
+    const calProbPct = Math.round(riResult.risk_probability * 1000) / 10;
+    const rawProbPct =
+      riResult.raw_probability !== null && riResult.raw_probability !== undefined
+        ? Math.round(riResult.raw_probability * 1000) / 10
+        : null;
+
+    let riskLevel: 'Low' | 'Moderate' | 'High' | 'Critical' = 'Low';
+    if (calProbPct >= 50) riskLevel = 'Critical';
+    else if (calProbPct >= 20) riskLevel = 'High';
+    else if (riResult.is_ri_expected) riskLevel = 'Moderate';
+
+    return {
+      cycloneId: id,
+      isAvailable: true,
+      unavailableReason: null,
+      riskLevel,
+      probability: calProbPct,
+      rawProbability: rawProbPct,
+      calibratedProbability: calProbPct,
+      decisionThreshold:
+        riResult.decision_threshold !== null && riResult.decision_threshold !== undefined
+          ? Math.round(riResult.decision_threshold * 1000) / 10
+          : null,
+      isExpected: riResult.is_ri_expected ?? null,
+      calibrationStatus: riResult.confidence_status || 'PLATT_SCALED_VAL_SET',
+      classification:
+        riResult.classification ||
+        (riResult.is_ri_expected ? 'Rapid Intensification Expected' : 'No Rapid Intensification'),
+      leadTime: `${riResult.lead_time_hours ?? 24}h`,
+      thresholdDefinition: '≥30 knots increase in 24 hours (IMD/JTWC standard definition)',
+      signals: {
+        windSpeedChange:
+          unified.intensity?.maximum_sustained_wind_kmh !== null &&
+          unified.intensity?.maximum_sustained_wind_kmh !== undefined
+            ? `${Math.round(unified.intensity.maximum_sustained_wind_kmh)} km/h`
+            : 'Unavailable',
+        pressureTrend: unified.intensity?.central_pressure_hpa
+          ? `${unified.intensity.central_pressure_hpa} hPa`
+          : 'Unavailable',
+        seaSurfaceTemp: 'Environmental data: Not available',
+        oceanHeatContent: 'Environmental data: Not available',
+        temporalSatelliteFeatures: satelliteSummary,
+      },
+      modelMetrics: {
+        precision: riMetrics ? riMetrics.precision : null,
+        recall: riMetrics ? riMetrics.recall : null,
+        evaluationDate: riMetrics
+          ? `Test Set Benchmark (Raw Classifier, N=${riMetrics.sampleCount})`
+          : 'Test benchmark metrics unavailable',
+        limitationNote:
+          riResult.calibration_note ||
+          'Platt-scaled on validation split; 4-feature proxy model with low precision.',
+      },
+    };
   },
 
   // 9. MODEL STATUS & METRICS
@@ -548,11 +583,10 @@ export const apiClient = {
     });
   },
 
-  predictAll: async (data: FormData): Promise<PredictionResult> => {
-    return fetcher<PredictionResult>('/ml/predict', {
-      method: 'POST',
-      body: data,
-    });
+  predictAll: async (_data: FormData): Promise<PredictionResult> => {
+    throw new Error(
+      'Endpoint /ml/predict is not supported by the backend. Use uploadSatelliteProduct() and getUnifiedForecast() with an INSAT-3DS HDF5 (.h5) file.'
+    );
   },
 
   generateAdvisory: async (cycloneId: string, language: string): Promise<{ advisory: string }> => {

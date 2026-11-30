@@ -7,21 +7,21 @@ import { apiClient } from '@/lib/api/client';
 import { useMode } from '@/app/context/ModeContext';
 import { Cyclone, RIPrediction, IngestionTelemetry } from '@/types/cyclone';
 import { formatWindSpeed } from '@/lib/format';
-import { 
-  Activity, 
-  Wind, 
-  AlertOctagon, 
-  BrainCircuit, 
-  MapPin, 
-  History, 
-  Radio, 
-  ShieldCheck, 
-  ArrowRight, 
-  Gauge, 
-  Satellite, 
-  Database, 
-  CheckCircle2, 
-  AlertTriangle, 
+import {
+  Activity,
+  Wind,
+  AlertOctagon,
+  BrainCircuit,
+  MapPin,
+  History,
+  Radio,
+  ShieldCheck,
+  ArrowRight,
+  Gauge,
+  Satellite,
+  Database,
+  CheckCircle2,
+  AlertTriangle,
   Clock,
   Lock
 } from 'lucide-react';
@@ -36,6 +36,7 @@ function getCompassDirection(deg: number | null): string {
 export default function DashboardPage() {
   const [cyclones, setCyclones] = useState<Cyclone[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [activeCycloneId, setActiveCycloneId] = useState<string | null>(null);
   const [activeRiPrediction, setActiveRiPrediction] = useState<RIPrediction | null>(null);
   const [ingestionTelemetry, setIngestionTelemetry] = useState<IngestionTelemetry | null>(null);
@@ -47,25 +48,30 @@ export default function DashboardPage() {
     setLastUpdated(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
   }, []);
 
+  // Load cyclone list & telemetry (no self-dependency on activeCycloneId)
   useEffect(() => {
+    let cancelled = false;
     async function loadData() {
       setLoading(true);
+      setLoadError(null);
       try {
         let currentCyclones: Cyclone[] = [];
         const telemetry = await apiClient.getIngestionTelemetry();
+        if (cancelled) return;
         setIngestionTelemetry(telemetry);
 
         if (mode === 'REPLAY' && replayStormId && replayTime) {
           const replayData = await apiClient.getHistoricalReplay(replayStormId, replayTime);
-
           const latestObs = replayData.past_observations?.[replayData.past_observations.length - 1];
           const mappedCyclone: Cyclone = {
             id: replayData.storm_id,
             name: replayData.storm_id,
             currentCategory: 'Cyclonic Storm',
-            windSpeed: latestObs?.WIND || null,
-            pressure: latestObs?.PRESSURE || null,
-            coordinates: { lat: latestObs?.LAT || 0, lon: latestObs?.LON || 0 },
+            windSpeed: latestObs?.WIND ?? null,
+            pressure: latestObs?.PRESSURE ?? null,
+            coordinates: latestObs?.LAT !== undefined && latestObs?.LON !== undefined
+              ? { lat: latestObs.LAT, lon: latestObs.LON }
+              : null,
             movementDirection: null,
             movementSpeed: null,
             modelConfidence: null,
@@ -79,74 +85,78 @@ export default function DashboardPage() {
           };
 
           currentCyclones = [mappedCyclone];
-          setCyclones(currentCyclones);
-          setActiveCycloneId(mappedCyclone.id);
+          if (!cancelled) {
+            setCyclones(currentCyclones);
+            setActiveCycloneId(mappedCyclone.id);
+          }
         } else if (mode === 'LIVE') {
           currentCyclones = await apiClient.getCyclones();
-          setCyclones(currentCyclones);
-          setActiveCycloneId(prev => prev || (currentCyclones.length > 0 ? currentCyclones[0].id : null));
+          if (!cancelled) {
+            setCyclones(currentCyclones);
+            setActiveCycloneId((prev) =>
+              prev && currentCyclones.some((c) => c.id === prev)
+                ? prev
+                : currentCyclones.length > 0
+                  ? currentCyclones[0].id
+                  : null
+            );
+          }
         } else {
+          if (!cancelled) {
+            setCyclones([]);
+            setActiveCycloneId(null);
+          }
+        }
+
+        if (!cancelled) {
+          setLastUpdated(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
+        }
+      } catch (error: unknown) {
+        console.error("Failed to load cyclones", error);
+        if (!cancelled) {
           setCyclones([]);
           setActiveCycloneId(null);
+          setActiveRiPrediction(null);
+          setLoadError(error instanceof Error ? error.message : 'Failed to load dashboard data from backend.');
         }
-        
-        const targetId = activeCycloneId || (currentCyclones.length > 0 ? currentCyclones[0].id : null);
-        if (targetId) {
-           try {
-             const unified = await apiClient.getUnifiedForecast(targetId);
-             const riResult = unified.rapid_intensification;
-             const prob = riResult ? Math.round(riResult.risk_probability * 100) : 0;
-             let riskLevel: 'Low' | 'Moderate' | 'High' | 'Critical' = 'Low';
-             if (prob >= 75) riskLevel = 'Critical';
-             else if (prob >= 50) riskLevel = 'High';
-             else if (prob >= 25) riskLevel = 'Moderate';
-
-             const activeCycloneObj = currentCyclones.find(c => c.id === targetId);
-
-             setActiveRiPrediction({
-               cycloneId: targetId,
-               riskLevel,
-               probability: prob,
-               classification: riResult?.classification || (prob >= 50 ? 'Rapid Intensification Expected' : 'No Rapid Intensification Expected'),
-               leadTime: '24h',
-               thresholdDefinition: '≥30 knots increase in 24 hours (IMD/JTWC standard definition)',
-               signals: {
-                 windSpeedChange: unified.intensity?.maximum_sustained_wind_kmh 
-                   ? `${Math.round(unified.intensity.maximum_sustained_wind_kmh)} km/h` 
-                   : (activeCycloneObj?.windSpeed ? `${Math.round(activeCycloneObj.windSpeed)} km/h` : 'Observed baseline'),
-                 pressureTrend: unified.intensity?.central_pressure_hpa 
-                   ? `${unified.intensity.central_pressure_hpa} hPa` 
-                   : (activeCycloneObj?.pressure ? `${activeCycloneObj.pressure} hPa` : 'Unavailable'),
-                 seaSurfaceTemp: 'Environmental data: Not available',
-                 oceanHeatContent: 'Environmental data: Not available',
-                 temporalSatelliteFeatures: 'Satellite Feed: Not Connected (Awaiting MOSDAC/INSAT API Handshake)',
-               },
-               modelMetrics: {
-                 precision: 0,
-                 recall: 0,
-                 evaluationDate: 'Pending Calibration',
-                 limitationNote: 'Model confidence is uncalibrated. Output is for decision-support advisory only.',
-               },
-             });
-           } catch (e) {
-             console.error("Failed to load unified prediction on Dashboard", e);
-             setActiveRiPrediction(null);
-           }
-        } else {
-           setActiveRiPrediction(null);
-        }
-
-        setLastUpdated(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
-      } catch (error) {
-        console.error("Failed to load cyclones", error);
-        setCyclones([]);
-        setActiveRiPrediction(null);
       } finally {
-        setLoading(false);
+        if (!cancelled) {
+          setLoading(false);
+        }
       }
     }
     loadData();
-  }, [mode, replayStormId, replayTime, activeCycloneId]);
+    return () => {
+      cancelled = true;
+    };
+  }, [mode, replayStormId, replayTime]);
+
+  // Load RI prediction when activeCycloneId changes
+  useEffect(() => {
+    let cancelled = false;
+    async function loadRi() {
+      if (!activeCycloneId) {
+        setActiveRiPrediction(null);
+        return;
+      }
+      const selectedCyclone = cyclones.find((c) => c.id === activeCycloneId);
+      try {
+        const ri = await apiClient.getRIPrediction(activeCycloneId, selectedCyclone, ingestionTelemetry);
+        if (!cancelled) {
+          setActiveRiPrediction(ri);
+        }
+      } catch (e) {
+        console.error("Failed to load RI prediction on Dashboard", e);
+        if (!cancelled) {
+          setActiveRiPrediction(null);
+        }
+      }
+    }
+    loadRi();
+    return () => {
+      cancelled = true;
+    };
+  }, [activeCycloneId, mode]);
 
   // Derived KPIs
   const strongestCyclone = useMemo(() => {
@@ -163,8 +173,8 @@ export default function DashboardPage() {
   }, [cyclones]);
 
   const isRiHighRisk = useMemo(() => {
-    if (!activeRiPrediction) return false;
-    return activeRiPrediction.riskLevel === 'High' || activeRiPrediction.riskLevel === 'Critical' || activeRiPrediction.probability >= 50;
+    if (!activeRiPrediction || activeRiPrediction.isAvailable === false) return false;
+    return activeRiPrediction.riskLevel === 'High' || activeRiPrediction.riskLevel === 'Critical';
   }, [activeRiPrediction]);
 
   const highRiskCount = useMemo(() => {
@@ -187,7 +197,7 @@ export default function DashboardPage() {
 
   return (
     <div className="flex flex-col space-y-4 max-w-7xl mx-auto pb-4">
-      
+
       {/* 1. TOP HEADER */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white px-5 py-3.5 rounded-lg border border-slate-200 shadow-sm">
         <div>
@@ -295,35 +305,33 @@ export default function DashboardPage() {
         <div className="bg-white p-3 rounded-lg border border-slate-200 shadow-sm flex flex-col justify-between h-[88px] hover:border-slate-300 transition-colors col-span-2 sm:col-span-1">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Satellite Ingestion</span>
-            <div className={`p-1 rounded ${
-              ingestionTelemetry?.operational_status === 'AUTOMATED_MOSDAC' ? 'bg-emerald-50 text-emerald-600' :
+            <div className={`p-1 rounded ${ingestionTelemetry?.operational_status === 'AUTOMATED_MOSDAC' ? 'bg-emerald-50 text-emerald-600' :
               ingestionTelemetry?.operational_status === 'INGESTION_FAILED' ? 'bg-rose-50 text-rose-600' :
-              ingestionTelemetry?.operational_status === 'OFFLINE_VERIFIED' ? 'bg-indigo-50 text-indigo-600' :
-              'bg-slate-100 text-slate-600'
-            }`}>
+                ingestionTelemetry?.operational_status === 'OFFLINE_VERIFIED' ? 'bg-indigo-50 text-indigo-600' :
+                  'bg-slate-100 text-slate-600'
+              }`}>
               <Satellite className="w-3.5 h-3.5" />
             </div>
           </div>
           <div>
             <div className="text-xs font-bold text-slate-900 leading-none truncate flex items-center gap-1.5">
-              <span className={`w-1.5 h-1.5 rounded-full ${
-                ingestionTelemetry?.operational_status === 'AUTOMATED_MOSDAC' ? 'bg-emerald-500' :
+              <span className={`w-1.5 h-1.5 rounded-full ${ingestionTelemetry?.operational_status === 'AUTOMATED_MOSDAC' ? 'bg-emerald-500' :
                 ingestionTelemetry?.operational_status === 'INGESTION_FAILED' ? 'bg-rose-500' :
-                ingestionTelemetry?.operational_status === 'OFFLINE_VERIFIED' ? 'bg-indigo-500' :
-                'bg-slate-400'
-              }`} />
+                  ingestionTelemetry?.operational_status === 'OFFLINE_VERIFIED' ? 'bg-indigo-500' :
+                    'bg-slate-400'
+                }`} />
               <span>
                 {ingestionTelemetry?.operational_status === 'AUTOMATED_MOSDAC' ? 'AUTOMATED MOSDAC' :
-                 ingestionTelemetry?.operational_status === 'OFFLINE_VERIFIED' ? 'OFFLINE VERIFIED' :
-                 ingestionTelemetry?.operational_status === 'INGESTION_FAILED' ? 'INGESTION FAILED' :
-                 'NOT CONFIGURED'}
+                  ingestionTelemetry?.operational_status === 'OFFLINE_VERIFIED' ? 'OFFLINE VERIFIED' :
+                    ingestionTelemetry?.operational_status === 'INGESTION_FAILED' ? 'INGESTION FAILED' :
+                      'NOT CONFIGURED'}
               </span>
             </div>
             <div className="text-[10px] text-slate-500 font-medium mt-1 truncate">
               {ingestionTelemetry?.operational_status === 'AUTOMATED_MOSDAC' ? (ingestionTelemetry.last_processed_product || 'Acquired via polling') :
-               ingestionTelemetry?.operational_status === 'OFFLINE_VERIFIED' ? 'INSAT-3DS product verified' :
-               ingestionTelemetry?.operational_status === 'INGESTION_FAILED' ? (ingestionTelemetry.last_error || 'Poll failed') :
-               'Automated polling disabled'}
+                ingestionTelemetry?.operational_status === 'OFFLINE_VERIFIED' ? 'INSAT-3DS product verified' :
+                  ingestionTelemetry?.operational_status === 'INGESTION_FAILED' ? (ingestionTelemetry.last_error || 'Poll failed') :
+                    'Automated polling disabled'}
             </div>
           </div>
         </div>
@@ -340,8 +348,8 @@ export default function DashboardPage() {
               <div className="flex items-center space-x-2">
                 <span className="text-xs font-bold uppercase tracking-wider text-rose-900">Rapid Intensification Alert</span>
                 <span className="px-1.5 py-0.2 text-[10px] font-bold uppercase rounded bg-rose-200 text-rose-900">
-                  {activeRiPrediction?.classification 
-                    ? activeRiPrediction.classification.toUpperCase() 
+                  {activeRiPrediction?.classification
+                    ? activeRiPrediction.classification.toUpperCase()
                     : (activeRiPrediction?.riskLevel ? `${activeRiPrediction.riskLevel.toUpperCase()} RISK` : 'ELEVATED RISK')}
                 </span>
               </div>
@@ -362,7 +370,7 @@ export default function DashboardPage() {
 
       {/* 3 & 4. MAIN OPERATIONAL MAP (65%) + CRITICAL INTELLIGENCE PANEL (35%) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-        
+
         {/* MAP CONTAINER (approx 65% width) */}
         <div className="lg:col-span-7 xl:col-span-8 bg-white rounded-lg border border-slate-200 shadow-sm flex flex-col overflow-hidden h-[440px]">
           <div className="px-3.5 py-2 bg-slate-900 text-white flex items-center justify-between border-b border-slate-800 shrink-0">
@@ -378,23 +386,14 @@ export default function DashboardPage() {
               <div className="absolute inset-0 flex items-center justify-center bg-slate-100 animate-pulse text-xs text-slate-500 font-medium">
                 Loading geospatial coordinates...
               </div>
+            ) : loadError ? (
+              <div className="absolute inset-0 flex items-center justify-center bg-rose-50 text-xs text-rose-700 font-medium p-4 text-center">
+                {loadError}
+              </div>
             ) : (
               <MapView
                 cyclones={cyclones}
                 onCycloneSelect={setActiveCycloneId}
-                predictedTracks={cyclones
-                  .filter(c => c.coordinates && c.movementDirection !== null)
-                  .map(c => {
-                    const dirRad = (c.movementDirection! * Math.PI) / 180;
-                    const dLat = Math.cos(dirRad);
-                    const dLon = Math.sin(dirRad);
-                    return [
-                      [c.coordinates!.lat, c.coordinates!.lon],
-                      [c.coordinates!.lat + (dLat * 1.5), c.coordinates!.lon + (dLon * 1.5)],
-                      [c.coordinates!.lat + (dLat * 3.0), c.coordinates!.lon + (dLon * 3.0)],
-                      [c.coordinates!.lat + (dLat * 5.0), c.coordinates!.lon + (dLon * 5.0)],
-                    ] as [number, number][];
-                  })}
               />
             )}
 
@@ -425,7 +424,7 @@ export default function DashboardPage() {
 
         {/* RIGHT-SIDE "CRITICAL INTELLIGENCE" PANEL (approx 35% width) */}
         <div className="lg:col-span-5 xl:col-span-4 bg-white rounded-lg border border-slate-200 shadow-sm flex flex-col justify-between overflow-hidden h-[440px]">
-          
+
           {/* Panel Header */}
           <div className="px-3.5 py-2 bg-slate-50 border-b border-slate-200 flex items-center justify-between shrink-0">
             <div className="flex items-center space-x-1.5">
@@ -460,13 +459,17 @@ export default function DashboardPage() {
                     </p>
                   </div>
 
-                  {isRiHighRisk ? (
+                  {!activeRiPrediction || activeRiPrediction.isAvailable === false || activeRiPrediction.probability === null ? (
+                    <span className="px-2 py-0.5 text-[11px] font-bold rounded bg-slate-100 text-slate-700 border border-slate-200 shrink-0">
+                      RI Unavailable
+                    </span>
+                  ) : isRiHighRisk || activeRiPrediction.isExpected ? (
                     <span className="px-2 py-0.5 text-[11px] font-bold rounded bg-rose-100 text-rose-800 border border-rose-200 shrink-0">
                       High Risk
                     </span>
                   ) : (
                     <span className="px-2 py-0.5 text-[11px] font-bold rounded bg-emerald-100 text-emerald-800 border border-emerald-200 shrink-0">
-                      Moderate Risk
+                      Low Risk
                     </span>
                   )}
                 </div>
@@ -508,9 +511,11 @@ export default function DashboardPage() {
                 <div className="p-2.5 bg-slate-50 rounded border border-slate-200 space-y-1.5 text-xs">
                   <div className="flex justify-between items-center text-[11px]">
                     <span className="text-slate-500">Rapid Intensification:</span>
-                    <span className={`font-bold ${isRiHighRisk ? 'text-rose-600' : 'text-emerald-600'}`}>
-                      {activeRiPrediction 
-                        ? `${activeRiPrediction.classification ? activeRiPrediction.classification.toUpperCase() : `${activeRiPrediction.riskLevel.toUpperCase()} RISK`} (${activeRiPrediction.probability}%)`
+                    <span className={`font-bold ${activeRiPrediction?.isAvailable === false ? 'text-slate-500' : (isRiHighRisk ? 'text-rose-600' : 'text-emerald-600')}`}>
+                      {activeRiPrediction
+                        ? (activeRiPrediction.isAvailable === false || activeRiPrediction.probability === null
+                          ? 'Unavailable'
+                          : `${activeRiPrediction.classification ? activeRiPrediction.classification.toUpperCase() : `${activeRiPrediction.riskLevel.toUpperCase()} RISK`} (${activeRiPrediction.probability}%)`)
                         : (activeCyclone.rapidIntensification !== null ? (activeCyclone.rapidIntensification ? 'HIGH RISK' : 'LOW RISK') : 'Unavailable')}
                     </span>
                   </div>
@@ -518,8 +523,8 @@ export default function DashboardPage() {
                   <div className="flex justify-between items-center text-[11px]">
                     <span className="text-slate-500">Estimated Position:</span>
                     <span className="font-semibold text-slate-800">
-                      {activeCyclone.coordinates 
-                        ? `${activeCyclone.coordinates.lat.toFixed(1)}°N, ${activeCyclone.coordinates.lon.toFixed(1)}°E` 
+                      {activeCyclone.coordinates
+                        ? `${activeCyclone.coordinates.lat.toFixed(1)}°N, ${activeCyclone.coordinates.lon.toFixed(1)}°E`
                         : 'Unavailable'}
                     </span>
                   </div>
@@ -592,9 +597,8 @@ export default function DashboardPage() {
                     <tr
                       key={c.id}
                       onClick={() => setActiveCycloneId(c.id)}
-                      className={`cursor-pointer transition-colors hover:bg-blue-50/60 ${
-                        isSelected ? 'bg-blue-50/90 font-medium' : ''
-                      }`}
+                      className={`cursor-pointer transition-colors hover:bg-blue-50/60 ${isSelected ? 'bg-blue-50/90 font-medium' : ''
+                        }`}
                     >
                       <td className="px-4 py-2.5 text-slate-900 font-bold flex items-center">
                         <Wind className="w-3.5 h-3.5 text-blue-600 mr-2 shrink-0" />
@@ -611,17 +615,16 @@ export default function DashboardPage() {
                         {c.pressure !== null ? `${c.pressure} hPa` : '--'}
                       </td>
                       <td className="px-4 py-2.5 text-slate-600">
-                        {c.coordinates 
-                          ? `${c.coordinates.lat.toFixed(1)}°N, ${c.coordinates.lon.toFixed(1)}°E` 
+                        {c.coordinates
+                          ? `${c.coordinates.lat.toFixed(1)}°N, ${c.coordinates.lon.toFixed(1)}°E`
                           : 'Unavailable'}
                       </td>
                       <td className="px-4 py-2.5 text-center">
                         {c.modelConfidence !== null ? (
-                          <span className={`inline-flex items-center px-1.5 py-0.2 rounded text-[10px] font-semibold ${
-                            c.modelConfidence >= 85 ? 'bg-indigo-50 text-indigo-700 border border-indigo-200' :
+                          <span className={`inline-flex items-center px-1.5 py-0.2 rounded text-[10px] font-semibold ${c.modelConfidence >= 85 ? 'bg-indigo-50 text-indigo-700 border border-indigo-200' :
                             c.modelConfidence >= 70 ? 'bg-yellow-50 text-yellow-700 border border-yellow-200' :
-                            'bg-slate-100 text-slate-700'
-                          }`}>
+                              'bg-slate-100 text-slate-700'
+                            }`}>
                             {c.modelConfidence}%
                           </span>
                         ) : (
@@ -629,15 +632,51 @@ export default function DashboardPage() {
                         )}
                       </td>
                       <td className="px-4 py-2.5 text-center">
-                        {isRiHighRisk || c.rapidIntensification ? (
-                          <span className="inline-flex items-center px-1.5 py-0.2 rounded text-[10px] font-bold bg-rose-100 text-rose-700 border border-rose-200">
-                            HIGH
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center px-1.5 py-0.2 rounded text-[10px] font-semibold bg-emerald-100 text-emerald-700 border border-emerald-200">
-                            LOW
-                          </span>
-                        )}
+                        {(() => {
+                          if (c.id === activeCycloneId) {
+                            if (
+                              !activeRiPrediction ||
+                              activeRiPrediction.isAvailable === false ||
+                              activeRiPrediction.probability === null
+                            ) {
+                              return (
+                                <span className="inline-flex items-center px-1.5 py-0.2 rounded text-[10px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">
+                                  UNAVAILABLE
+                                </span>
+                              );
+                            }
+                            const aboveThreshold =
+                              activeRiPrediction.isExpected === true || isRiHighRisk;
+                            return aboveThreshold ? (
+                              <span className="inline-flex items-center px-1.5 py-0.2 rounded text-[10px] font-bold bg-rose-100 text-rose-700 border border-rose-200">
+                                HIGH
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center px-1.5 py-0.2 rounded text-[10px] font-semibold bg-emerald-100 text-emerald-700 border border-emerald-200">
+                                LOW
+                              </span>
+                            );
+                          }
+                          if (c.rapidIntensification === true) {
+                            return (
+                              <span className="inline-flex items-center px-1.5 py-0.2 rounded text-[10px] font-bold bg-rose-100 text-rose-700 border border-rose-200">
+                                HIGH
+                              </span>
+                            );
+                          }
+                          if (c.rapidIntensification === false) {
+                            return (
+                              <span className="inline-flex items-center px-1.5 py-0.2 rounded text-[10px] font-semibold bg-emerald-100 text-emerald-700 border border-emerald-200">
+                                LOW
+                              </span>
+                            );
+                          }
+                          return (
+                            <span className="inline-flex items-center px-1.5 py-0.2 rounded text-[10px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">
+                              UNAVAILABLE
+                            </span>
+                          );
+                        })()}
                       </td>
                       <td className="px-4 py-2.5 text-right">
                         <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-amber-50 text-amber-800 border border-amber-200">
@@ -658,8 +697,10 @@ export default function DashboardPage() {
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <div className="flex items-center">
             <Database className="w-3 h-3 mr-1 text-slate-400" />
-            <span className="text-slate-400 mr-1">Data Provenance:</span>
-            <span className="font-semibold text-slate-700">Database Seed (Satellite Awaiting API)</span>
+            <span className="text-slate-400 mr-1">Ingestion Telemetry:</span>
+            <span className="font-semibold text-slate-700">
+              {ingestionTelemetry ? ingestionTelemetry.operational_status : 'Unavailable'}
+            </span>
           </div>
 
           <div className="hidden sm:inline text-slate-300">•</div>

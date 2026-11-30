@@ -217,7 +217,7 @@ class IngestionService:
             active_cyclones = await cyclone_repo.get_active_cyclones(db)
             if not active_cyclones:
                 # Fallback: check any available cyclone record
-                all_cyclones = await cyclone_repo.get_all(db, limit=1)
+                all_cyclones = await cyclone_repo.get_multi(db, skip=0, limit=1)
                 active_cyclones = all_cyclones
 
             if not active_cyclones:
@@ -254,11 +254,17 @@ class IngestionService:
                 cycle_result["filename"] = metadata.filename
                 cycle_result["sha256"] = metadata.sha256
                 cycle_result["observation_time"] = metadata.observation_timestamp_utc
-                cycle_result["center_prediction"] = forecast_res.center.model_dump() if forecast_res.center else None
+                cycle_result["center_prediction"] = (
+                    forecast_res.center.model_dump()
+                    if (forecast_res.center and getattr(forecast_res.center, "data_available", True))
+                    else None
+                )
+                cycle_result["center_status"] = forecast_res.center.status if forecast_res.center else "UNAVAILABLE"
                 cycle_result["intensity_prediction"] = forecast_res.intensity.model_dump() if forecast_res.intensity else None
+                cycle_result["warnings"] = list(getattr(forecast_res, "warnings", []) or [])
 
                 logger.info(
-                    f"Successfully ingested and processed MOSDAC product {metadata.filename} for cyclone {target_cyclone.name}."
+                    f"Successfully ingested and processed MOSDAC product {metadata.filename} for cyclone {target_cyclone.name} (center_status={cycle_result['center_status']})."
                 )
 
             except Exception as orch_err:

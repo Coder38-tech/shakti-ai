@@ -120,7 +120,8 @@ def test_2_unified_forecast_with_real_mosdac():
     assert data["center"]["longitude"] is not None
     assert data["center"]["delta_latitude"] is not None
     assert data["center"]["delta_longitude"] is not None
-    assert data["center"]["confidence"] == 0.0
+    assert data["center"]["confidence"] is None
+    assert data["center"]["confidence_status"] == "UNCALIBRATED"
 
     # 3. Satellite Observation Metadata & Contract
     sat_obs = data.get("satellite_observation")
@@ -136,7 +137,8 @@ def test_2_unified_forecast_with_real_mosdac():
     assert data["rapid_intensification"] is not None
     assert 0.0 <= data["rapid_intensification"]["risk_probability"] <= 1.0
     assert data["track_forecast"] is not None
-    assert len(data["track_forecast"]["forecast"]) == 16
+    assert len(data["track_forecast"]["forecast"]) == 4
+    assert [pt["lead_hours"] for pt in data["track_forecast"]["forecast"]] == [6, 12, 24, 48]
 
     # 5. Granular Multi-Modal Provenance
     prov = data["provenance"]

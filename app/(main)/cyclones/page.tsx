@@ -4,28 +4,28 @@ import { useEffect, useState, useMemo } from "react";
 import Link from "next/link";
 import { apiClient } from "@/lib/api/client";
 import { useMode } from "@/app/context/ModeContext";
-import { Cyclone, ModelMetrics, RIPrediction, TrackForecast, UnifiedForecastResponse } from "@/types/cyclone";
+import { Cyclone, IngestionTelemetry, ModelMetrics, RIPrediction, TrackForecast, UnifiedForecastResponse } from "@/types/cyclone";
 import { formatWindSpeed } from "@/lib/format";
 import { MapView } from "@/components/maps/MapView";
 import { CycloneTrendChart } from "@/components/charts/CycloneTrendChart";
-import { 
-  Wind, 
-  MapPin, 
-  Gauge, 
-  Clock, 
-  TrendingUp, 
-  AlertTriangle, 
-  ShieldCheck, 
-  Activity, 
-  BrainCircuit, 
-  Database, 
-  ArrowRight, 
-  Layers, 
-  Compass, 
-  Radio, 
-  History, 
-  CheckCircle2, 
-  AlertOctagon, 
+import {
+  Wind,
+  MapPin,
+  Gauge,
+  Clock,
+  TrendingUp,
+  AlertTriangle,
+  ShieldCheck,
+  Activity,
+  BrainCircuit,
+  Database,
+  ArrowRight,
+  Layers,
+  Compass,
+  Radio,
+  History,
+  CheckCircle2,
+  AlertOctagon,
   ChevronRight,
   Thermometer,
   Waves
@@ -51,8 +51,10 @@ function getCompassDirection(deg: number | null): string {
 export default function CycloneIntelligencePage() {
   const [cyclones, setCyclones] = useState<Cyclone[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [selected, setSelected] = useState<Cyclone | null>(null);
   const [metrics, setMetrics] = useState<ModelMetrics | null>(null);
+  const [ingestionTelemetry, setIngestionTelemetry] = useState<IngestionTelemetry | null>(null);
   const [unifiedForecast, setUnifiedForecast] = useState<UnifiedForecastResponse | null>(null);
   const [riPrediction, setRiPrediction] = useState<RIPrediction | null>(null);
   const [trackForecast, setTrackForecast] = useState<TrackForecast | null>(null);
@@ -66,20 +68,24 @@ export default function CycloneIntelligencePage() {
 
   useEffect(() => {
     async function load() {
+      setLoadError(null);
       try {
-        const [data, metricsData] = await Promise.all([
+        const [data, metricsData, telemetry] = await Promise.all([
           apiClient.getCyclones(),
-          apiClient.getMetrics().catch(() => null)
+          apiClient.getMetrics().catch(() => null),
+          apiClient.getIngestionTelemetry().catch(() => null),
         ]);
         setCyclones(data);
+        setIngestionTelemetry(telemetry);
+        setMetrics(metricsData);
         if (data.length > 0) {
           setSelected(data[0]);
-          await fetchUnifiedIntelligence(data[0].id, data[0]);
+          await fetchUnifiedIntelligence(data[0].id, data[0], telemetry, metricsData);
         }
-        setMetrics(metricsData);
         setLastUpdated(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
-      } catch (e) {
+      } catch (e: unknown) {
         console.error("Failed to load cyclones:", e);
+        setLoadError(e instanceof Error ? e.message : "Failed to load cyclones from backend.");
       } finally {
         setLoading(false);
       }
@@ -87,50 +93,119 @@ export default function CycloneIntelligencePage() {
     load();
   }, []);
 
-  async function fetchUnifiedIntelligence(id: string, baseCyclone?: Cyclone | null) {
+  async function fetchUnifiedIntelligence(
+    id: string,
+    baseCyclone?: Cyclone | null,
+    telemetryOverride?: IngestionTelemetry | null,
+    metricsOverride?: ModelMetrics | null
+  ) {
     try {
       const unified = await apiClient.getUnifiedForecast(id);
       setUnifiedForecast(unified);
 
+      const activeTelemetry = telemetryOverride ?? ingestionTelemetry;
+      const activeRiMetrics = (metricsOverride ?? metrics)?.riDetails ?? null;
       const riResult = unified.rapid_intensification;
-      const prob = riResult ? Math.round(riResult.risk_probability * 100) : 0;
-      let riskLevel: 'Low' | 'Moderate' | 'High' | 'Critical' = 'Low';
-      if (prob >= 75) riskLevel = 'Critical';
-      else if (prob >= 50) riskLevel = 'High';
-      else if (prob >= 25) riskLevel = 'Moderate';
 
-      const currentWind = unified.intensity?.maximum_sustained_wind_kmh || baseCyclone?.windSpeed || null;
-      const currentPres = unified.intensity?.central_pressure_hpa || baseCyclone?.pressure || null;
+      if (!riResult || riResult.risk_probability === null || riResult.risk_probability === undefined) {
+        const riReason =
+          (unified.warnings || []).find((w) => w.toLowerCase().includes('ri')) ||
+          unified.provenance?.rapid_intensification ||
+          'RI prediction unavailable — observed wind speed missing.';
+        setRiPrediction({
+          cycloneId: id,
+          isAvailable: false,
+          unavailableReason: riReason,
+          riskLevel: 'Unavailable',
+          probability: null,
+          rawProbability: null,
+          calibratedProbability: null,
+          decisionThreshold: null,
+          isExpected: null,
+          calibrationStatus: 'UNAVAILABLE',
+          classification: 'RI Unavailable',
+          leadTime: '24h',
+          thresholdDefinition: '≥30 knots increase in 24 hours (IMD/JTWC standard definition)',
+          signals: {
+            windSpeedChange: baseCyclone?.windSpeed ? `${Math.round(baseCyclone.windSpeed)} km/h (Current Obs)` : 'Unavailable',
+            pressureTrend: baseCyclone?.pressure ? `${baseCyclone.pressure} hPa (Current Obs)` : 'Unavailable',
+            seaSurfaceTemp: 'Environmental data: Not available',
+            oceanHeatContent: 'Environmental data: Not available',
+            temporalSatelliteFeatures: activeTelemetry
+              ? `Ingestion: ${activeTelemetry.operational_status}${activeTelemetry.last_processed_product ? ` (${activeTelemetry.last_processed_product})` : ''}`
+              : 'Satellite telemetry unavailable',
+          },
+          modelMetrics: {
+            precision: activeRiMetrics ? activeRiMetrics.precision : null,
+            recall: activeRiMetrics ? activeRiMetrics.recall : null,
+            evaluationDate: activeRiMetrics
+              ? `Test Set Benchmark (Raw Classifier, N=${activeRiMetrics.sampleCount})`
+              : 'Test benchmark metrics unavailable',
+            limitationNote: riReason,
+          },
+        });
+      } else {
+        const calProbPct = Math.round(riResult.risk_probability * 1000) / 10;
+        const rawProbPct =
+          riResult.raw_probability !== null && riResult.raw_probability !== undefined
+            ? Math.round(riResult.raw_probability * 1000) / 10
+            : null;
+        let riskLevel: 'Low' | 'Moderate' | 'High' | 'Critical' = 'Low';
+        if (calProbPct >= 50) riskLevel = 'Critical';
+        else if (calProbPct >= 20) riskLevel = 'High';
+        else if (riResult.is_ri_expected) riskLevel = 'Moderate';
 
-      setRiPrediction({
-        cycloneId: id,
-        riskLevel,
-        probability: prob,
-        classification: riResult?.classification || (prob >= 50 ? 'Rapid Intensification Expected' : 'No Rapid Intensification Expected'),
-        leadTime: '24h',
-        thresholdDefinition: '≥30 knots increase in 24 hours (IMD/JTWC standard definition)',
-        signals: {
-          windSpeedChange: currentWind ? `${Math.round(currentWind)} km/h (Current Obs)` : 'Observed baseline',
-          pressureTrend: currentPres ? `${currentPres} hPa (Current Obs)` : 'Unavailable',
-          seaSurfaceTemp: 'Environmental data: Not available',
-          oceanHeatContent: 'Environmental data: Not available',
-          temporalSatelliteFeatures: 'Satellite Feed: Not Connected (Awaiting MOSDAC/INSAT API Handshake)',
-        },
-        modelMetrics: {
-          precision: 0,
-          recall: 0,
-          evaluationDate: 'Pending Calibration',
-          limitationNote: 'Model confidence is uncalibrated. Output is for decision-support advisory only.',
-        },
-      });
+        setRiPrediction({
+          cycloneId: id,
+          isAvailable: true,
+          unavailableReason: null,
+          riskLevel,
+          probability: calProbPct,
+          rawProbability: rawProbPct,
+          calibratedProbability: calProbPct,
+          decisionThreshold:
+            riResult.decision_threshold !== null && riResult.decision_threshold !== undefined
+              ? Math.round(riResult.decision_threshold * 1000) / 10
+              : null,
+          isExpected: riResult.is_ri_expected ?? null,
+          calibrationStatus: riResult.confidence_status || 'PLATT_SCALED_VAL_SET',
+          classification:
+            riResult.classification ||
+            (riResult.is_ri_expected ? 'Rapid Intensification Expected' : 'No Rapid Intensification'),
+          leadTime: `${riResult.lead_time_hours ?? 24}h`,
+          thresholdDefinition: '≥30 knots increase in 24 hours (IMD/JTWC standard definition)',
+          signals: {
+            windSpeedChange:
+              unified.intensity?.maximum_sustained_wind_kmh !== null &&
+                unified.intensity?.maximum_sustained_wind_kmh !== undefined
+                ? `${Math.round(unified.intensity.maximum_sustained_wind_kmh)} km/h (Model)`
+                : (baseCyclone?.windSpeed ? `${Math.round(baseCyclone.windSpeed)} km/h (Obs)` : 'Unavailable'),
+            pressureTrend: baseCyclone?.pressure ? `${baseCyclone.pressure} hPa (Current Obs)` : 'Unavailable',
+            seaSurfaceTemp: 'Environmental data: Not available',
+            oceanHeatContent: 'Environmental data: Not available',
+            temporalSatelliteFeatures: activeTelemetry
+              ? `Ingestion: ${activeTelemetry.operational_status}${activeTelemetry.last_processed_product ? ` (${activeTelemetry.last_processed_product})` : ''}`
+              : 'Satellite telemetry unavailable',
+          },
+          modelMetrics: {
+            precision: activeRiMetrics ? activeRiMetrics.precision : null,
+            recall: activeRiMetrics ? activeRiMetrics.recall : null,
+            evaluationDate: activeRiMetrics
+              ? `Test Set Benchmark (Raw Classifier, N=${activeRiMetrics.sampleCount})`
+              : 'Test benchmark metrics unavailable',
+            limitationNote: riResult.calibration_note || 'Model confidence is uncalibrated.',
+          },
+        });
+      }
 
       const isDemo = id.includes('TEST') || id.startsWith('BOB-01-2026') || (baseCyclone?.name && baseCyclone.name.includes('TEST'));
       const points = (unified.track_forecast?.forecast || []).map((pt) => ({
         hour: pt.lead_hours,
+        forecastTimestamp: pt.forecast_timestamp,
         coordinates: { lat: Number(pt.latitude.toFixed(2)), lon: Number(pt.longitude.toFixed(2)) },
-        windSpeed: currentWind || 65,
-        category: (unified.intensity?.classification as any) || (baseCyclone?.currentCategory as any) || 'Cyclonic Storm',
-        uncertaintyRadius: Math.round(pt.lead_hours * 2500 + 15000),
+        windSpeed: null,
+        category: null,
+        uncertaintyRadius: null,
       }));
 
       setTrackForecast({
@@ -138,10 +213,18 @@ export default function CycloneIntelligencePage() {
         points,
         landfall: null,
         confidence: {
-          track: 0,
-          intensity: 0,
-          overall: 0,
+          track: null,
+          intensity: null,
+          overall: null,
         },
+        baseTimestamp: unified.track_forecast?.base_timestamp || null,
+        provenance: unified.provenance?.track_forecast || 'UNAVAILABLE',
+        warnings: unified.warnings || [],
+        unavailableReason:
+          points.length === 0
+            ? (unified.warnings || []).find((w) => w.toLowerCase().includes('track')) ||
+            'Track forecast unavailable — insufficient valid observations.'
+            : null,
         isDemo: Boolean(isDemo),
         issuedAt: unified.track_forecast?.generated_at || unified.timestamp,
       });
@@ -186,8 +269,8 @@ export default function CycloneIntelligencePage() {
     : { bg: "bg-slate-100", text: "text-slate-800", border: "border-slate-200" };
 
   const isRiHighRisk = useMemo(() => {
-    if (!riPrediction) return false;
-    return riPrediction.riskLevel === 'High' || riPrediction.riskLevel === 'Critical' || riPrediction.probability >= 50;
+    if (!riPrediction || riPrediction.isAvailable === false) return false;
+    return riPrediction.riskLevel === 'High' || riPrediction.riskLevel === 'Critical';
   }, [riPrediction]);
 
   if (loading) {
@@ -205,7 +288,7 @@ export default function CycloneIntelligencePage() {
 
   return (
     <div className="flex flex-col space-y-4 max-w-7xl mx-auto pb-6">
-      
+
       {/* 1. PAGE HEADER */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white px-5 py-3.5 rounded-lg border border-slate-200 shadow-sm">
         <div>
@@ -249,11 +332,10 @@ export default function CycloneIntelligencePage() {
               <button
                 key={c.id}
                 onClick={() => handleSelect(c)}
-                className={`shrink-0 text-left p-2.5 rounded-md border transition-all min-w-[200px] flex items-center justify-between ${
-                  isSelected 
-                    ? "bg-blue-50/90 border-blue-600 shadow-xs ring-1 ring-blue-600/20" 
-                    : "bg-slate-50 border-slate-200 hover:bg-slate-100/80 hover:border-slate-300"
-                }`}
+                className={`shrink-0 text-left p-2.5 rounded-md border transition-all min-w-[200px] flex items-center justify-between ${isSelected
+                  ? "bg-blue-50/90 border-blue-600 shadow-xs ring-1 ring-blue-600/20"
+                  : "bg-slate-50 border-slate-200 hover:bg-slate-100/80 hover:border-slate-300"
+                  }`}
               >
                 <div>
                   <div className="flex items-center space-x-1.5">
@@ -289,7 +371,7 @@ export default function CycloneIntelligencePage() {
         <>
           {/* 3 & 4. PRIMARY CYCLONE INTELLIGENCE CARD (50%) + CYCLONE MAP / TRACK VIEW (50%) */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-            
+
             {/* PRIMARY CYCLONE INTELLIGENCE CARD (approx 45-50% width) */}
             <div className="lg:col-span-6 bg-white rounded-lg border border-slate-200 shadow-sm flex flex-col justify-between overflow-hidden">
               {/* Card Header */}
@@ -313,7 +395,7 @@ export default function CycloneIntelligencePage() {
 
               {/* Card Body with explicit Data Provenance Demarcation */}
               <div className="p-4 space-y-3.5 flex-1 flex flex-col justify-between">
-                
+
                 {/* 2x3 Grid of Primary Metrics with Provenance Tags */}
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
                   {/* Metric 1: Center Coordinates */}
@@ -321,11 +403,13 @@ export default function CycloneIntelligencePage() {
                     <div className="flex items-center justify-between mb-1">
                       <span className="text-[10px] text-slate-500 font-medium">Center Fix</span>
                       <span className="text-[9px] font-bold px-1 bg-blue-100 text-blue-800 rounded">
-                        {unifiedForecast?.center?.source === 'MODEL_PREDICTED_ANCHORED' 
-                          ? 'ANCHORED MODEL' 
-                          : unifiedForecast?.center?.source === 'FALLBACK_NO_ANCHOR' 
-                          ? 'INITIAL FIX' 
-                          : 'OBSERVED'}
+                        {unifiedForecast?.center?.source === 'MODEL_PREDICTED_ANCHORED'
+                          ? 'ANCHORED MODEL'
+                          : unifiedForecast?.center?.status === 'SATELLITE_UNAVAILABLE'
+                            ? 'SATELLITE UNAVAILABLE'
+                            : unifiedForecast?.center?.source === 'FALLBACK_NO_ANCHOR'
+                              ? 'NO PRIOR ANCHOR'
+                              : 'OBSERVED'}
                       </span>
                     </div>
                     <div className="text-xs font-bold text-slate-900 font-mono">
@@ -412,9 +496,11 @@ export default function CycloneIntelligencePage() {
                     </span>
                   </div>
                   <div className="flex justify-between items-center text-slate-600">
-                    <span className="font-medium text-slate-500">Telemetry Quality:</span>
-                    <span className="font-semibold text-amber-700">
-                      Database Seed (Satellite Feed Not Connected)
+                    <span className="font-medium text-slate-500">Ingestion Status:</span>
+                    <span className="font-semibold text-slate-800">
+                      {ingestionTelemetry
+                        ? `${ingestionTelemetry.operational_status}${ingestionTelemetry.last_processed_product ? ` (${ingestionTelemetry.last_processed_product})` : ''}`
+                        : 'Telemetry Unavailable'}
                     </span>
                   </div>
                 </div>
@@ -482,7 +568,7 @@ export default function CycloneIntelligencePage() {
 
           {/* 5 & 6. AI DETECTION & CLASSIFICATION (50%) + INTENSITY TREND ANALYSIS (50%) */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-            
+
             {/* 5. AI Detection & Classification */}
             <div className="lg:col-span-6 bg-white rounded-lg border border-slate-200 shadow-sm p-4 flex flex-col justify-between">
               <div>
@@ -503,11 +589,11 @@ export default function CycloneIntelligencePage() {
                     <span className="text-slate-500 font-medium">Detection Fix Status:</span>
                     <span className="font-bold text-emerald-700 flex items-center">
                       <CheckCircle2 className="w-3.5 h-3.5 mr-1 text-emerald-600" />
-                      {unifiedForecast?.center?.source === 'MODEL_PREDICTED_ANCHORED' 
-                        ? 'Model Predicted (Anchored Overpass)' 
-                        : unifiedForecast?.center?.source === 'FALLBACK_NO_ANCHOR' 
-                        ? 'Initial Fix (No Prior Anchor)' 
-                        : 'Database Record (Active)'}
+                      {unifiedForecast?.center?.source === 'MODEL_PREDICTED_ANCHORED'
+                        ? 'Model Predicted (Anchored Overpass)'
+                        : unifiedForecast?.center?.source === 'FALLBACK_NO_ANCHOR'
+                          ? 'Initial Fix (No Prior Anchor)'
+                          : 'Database Record (Active)'}
                     </span>
                   </div>
 
@@ -565,7 +651,7 @@ export default function CycloneIntelligencePage() {
 
           {/* 7 & 8. KEY ENVIRONMENTAL SIGNALS (50%) + RAPID INTENSIFICATION STATUS (50%) */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-            
+
             {/* 7. Key Environmental Signals */}
             <div className="lg:col-span-6 bg-white rounded-lg border border-slate-200 shadow-sm p-4 flex flex-col justify-between">
               <div>
@@ -609,9 +695,12 @@ export default function CycloneIntelligencePage() {
                   </div>
 
                   <div className="bg-slate-50 p-2 rounded border border-slate-100">
-                    <div className="text-[10px] text-slate-500 font-medium uppercase mb-0.5">Satellite Feature Signature</div>
-                    <div className="text-[11px] text-slate-600 italic leading-snug">
-                      Satellite Feed: Not Connected (Awaiting MOSDAC/INSAT API Handshake)
+                    <div className="text-[10px] text-slate-500 font-medium uppercase mb-0.5">Satellite Ingestion Telemetry</div>
+                    <div className="text-[11px] text-slate-700 leading-snug">
+                      {riPrediction?.signals?.temporalSatelliteFeatures ||
+                        (ingestionTelemetry
+                          ? `${ingestionTelemetry.operational_status} (${ingestionTelemetry.dataset_id})`
+                          : 'Telemetry unavailable')}
                     </div>
                   </div>
                 </div>
@@ -628,38 +717,49 @@ export default function CycloneIntelligencePage() {
                       Rapid Intensification (RI) Status
                     </h3>
                   </div>
-                  <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded uppercase ${
-                    isRiHighRisk ? 'bg-rose-100 text-rose-800' : 'bg-emerald-100 text-emerald-800'
-                  }`}>
-                    {riPrediction?.classification 
-                      ? riPrediction.classification.toUpperCase() 
-                      : (isRiHighRisk ? 'RAPID INTENSIFICATION EXPECTED' : 'NO RAPID INTENSIFICATION EXPECTED')}
+                  <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded uppercase ${!riPrediction || riPrediction.isAvailable === false
+                    ? 'bg-slate-100 text-slate-700'
+                    : isRiHighRisk
+                      ? 'bg-rose-100 text-rose-800'
+                      : 'bg-emerald-100 text-emerald-800'
+                    }`}>
+                    {!riPrediction || riPrediction.isAvailable === false
+                      ? 'RI UNAVAILABLE'
+                      : (riPrediction.classification
+                        ? riPrediction.classification.toUpperCase()
+                        : (isRiHighRisk ? 'RAPID INTENSIFICATION EXPECTED' : 'NO RAPID INTENSIFICATION EXPECTED'))}
                   </span>
                 </div>
 
                 <div className="space-y-3">
                   <div className="bg-slate-50 p-3 rounded-lg border border-slate-100">
                     <div className="flex justify-between items-baseline mb-1.5">
-                      <span className="text-xs font-semibold text-slate-700">RI Probability (24h Window)</span>
-                      <span className={`text-xl font-black ${isRiHighRisk ? 'text-rose-700' : 'text-emerald-700'}`}>
-                        {riPrediction ? `${riPrediction.probability}%` : '--'}
+                      <span className="text-xs font-semibold text-slate-700">RI Probability (24h Window, Platt-Calibrated)</span>
+                      <span className={`text-xl font-black ${!riPrediction || riPrediction.isAvailable === false || riPrediction.probability === null ? 'text-slate-500' : (isRiHighRisk ? 'text-rose-700' : 'text-emerald-700')}`}>
+                        {riPrediction && riPrediction.isAvailable !== false && riPrediction.probability !== null ? `${riPrediction.probability}%` : 'Unavailable'}
                       </span>
                     </div>
                     <div className="w-full bg-slate-200 rounded-full h-2">
-                      <div 
-                        className={`h-2 rounded-full ${isRiHighRisk ? 'bg-rose-600' : 'bg-emerald-500'}`} 
-                        style={{ width: `${riPrediction?.probability || 0}%` }}
+                      <div
+                        className={`h-2 rounded-full ${isRiHighRisk ? 'bg-rose-600' : 'bg-emerald-500'}`}
+                        style={{ width: `${riPrediction?.isAvailable !== false && riPrediction?.probability !== null ? Math.min(100, riPrediction?.probability || 0) : 0}%` }}
                       ></div>
                     </div>
                     <div className="flex justify-between items-center text-[10px] text-slate-500 mt-2">
                       <span>Lead Time: <strong>{riPrediction?.leadTime || '24h'}</strong></span>
-                      <span>Threshold: <strong>≥30 kts (55 km/h) in 24h</strong></span>
+                      <span>
+                        {riPrediction?.decisionThreshold !== null && riPrediction?.decisionThreshold !== undefined
+                          ? `Cal. Threshold: ${riPrediction.decisionThreshold}%`
+                          : 'Threshold: ≥30 kts in 24h'}
+                      </span>
                     </div>
                   </div>
 
                   <div className="p-2 bg-amber-50/70 border border-amber-200 rounded text-[11px] text-amber-800 leading-snug">
                     <strong className="block mb-0.5">Model-derived risk estimate:</strong>
-                    RI probability is produced by the deployed PyTorch RI model using latitude, longitude, wind speed and month features.
+                    {riPrediction?.isAvailable === false
+                      ? (riPrediction.unavailableReason || 'RI unavailable — missing observed wind speed.')
+                      : 'RI probability is Platt-calibrated on validation data using latitude, longitude, wind speed, and month features (low precision proxy).'}
                   </div>
                 </div>
               </div>
@@ -680,7 +780,7 @@ export default function CycloneIntelligencePage() {
                 <span className="font-semibold text-slate-700">
                   {unifiedForecast?.metadata?.models_invoked && unifiedForecast.metadata.models_invoked.length > 0
                     ? `PyTorch ML Models — ${unifiedForecast.metadata.models_invoked.join(' + ')}`
-                    : 'PyTorch ML Models — Intensity MLP + RI MLP + Track LSTM'}
+                    : 'PyTorch ML Models'}
                 </span>
               </div>
 
@@ -689,25 +789,33 @@ export default function CycloneIntelligencePage() {
               <div className="flex items-center">
                 <Database className="w-3.5 h-3.5 mr-1 text-slate-400" />
                 <span className="text-slate-400 mr-1">Input Source:</span>
-                <span className="font-semibold text-slate-700">Database Seed Data</span>
+                <span className="font-semibold text-slate-700">{selected.source || 'Database'}</span>
               </div>
             </div>
 
             <div className="flex items-center gap-x-3">
               <div>
-                <span className="text-slate-400 mr-1">Telemetry Status:</span>
-                <span className="font-semibold text-amber-700">Database / API Pending</span>
+                <span className="text-slate-400 mr-1">Ingestion:</span>
+                <span className="font-semibold text-slate-700">
+                  {ingestionTelemetry ? ingestionTelemetry.operational_status : 'Unavailable'}
+                </span>
               </div>
 
               <div className="hidden sm:inline text-slate-300">•</div>
 
               <div className="flex items-center text-slate-600 font-semibold">
                 <ShieldCheck className="w-3.5 h-3.5 mr-1 text-slate-500" />
-                <span>Model Validation: Not yet calibrated</span>
+                <span>Confidence: Uncalibrated</span>
               </div>
             </div>
           </div>
         </>
+      ) : loadError ? (
+        <div className="bg-rose-50 rounded-lg border border-rose-200 shadow-sm p-8 text-center text-rose-800">
+          <AlertTriangle className="w-10 h-10 text-rose-500 mx-auto mb-2" />
+          <h3 className="text-sm font-bold">Failed to Load Cyclones</h3>
+          <p className="text-xs mt-1">{loadError}</p>
+        </div>
       ) : (
         <div className="bg-white rounded-lg border border-slate-200 shadow-sm p-12 text-center">
           <Wind className="w-12 h-12 text-slate-300 mx-auto mb-3" />

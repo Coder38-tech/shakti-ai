@@ -38,6 +38,7 @@ class UnifiedForecastMetadata(BaseModel):
     observation_count: int
     active_cyclone: bool
     satellite_source: Optional[str] = None
+    persistence_status: Optional[str] = None
 
 class UnifiedForecastResponse(BaseModel):
     """

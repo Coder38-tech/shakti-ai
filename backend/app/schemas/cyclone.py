@@ -13,10 +13,15 @@ class CycloneCreate(CycloneBase):
 
 class CycloneResponse(CycloneBase):
     id: str
-    created_at: datetime
+    source: Optional[str] = None
+    status: Optional[str] = None
+    season: Optional[int] = None
+    external_id: Optional[str] = None
+    created_at: Optional[datetime] = None
     updated_at: Optional[datetime] = None
-    
-    # ML Inferred / Latest Observation fields mapped for Frontend
+    latest_observation_timestamp: Optional[datetime] = None
+
+    # Latest Observation / Optional ML Inferred fields mapped for Frontend
     wind_speed: Optional[float] = None
     pressure: Optional[float] = None
     latitude: Optional[float] = None

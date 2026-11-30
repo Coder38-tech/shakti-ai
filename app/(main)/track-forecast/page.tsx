@@ -61,6 +61,9 @@ export default function TrackForecastPage() {
   const [forecast, setForecast] = useState<TrackForecast | null>(null);
   const [metrics, setMetrics] = useState<ModelMetrics | null>(null);
   const [loading, setLoading] = useState(true);
+  const [forecastLoading, setForecastLoading] = useState(false);
+  const [forecastError, setForecastError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [selectedTimePoint, setSelectedTimePoint] = useState<number | null>(null);
   const [lastUpdated, setLastUpdated] = useState<string>('');
 
@@ -72,20 +75,22 @@ export default function TrackForecastPage() {
 
   useEffect(() => {
     async function load() {
+      setLoadError(null);
       try {
         const [data, metricsData] = await Promise.all([
           apiClient.getCyclones(),
-          apiClient.getMetrics()
+          apiClient.getMetrics().catch(() => null)
         ]);
         setCyclones(data);
         setMetrics(metricsData);
         if (data.length > 0) {
           setSelected(data[0]);
-          await fetchForecast(data[0].id);
+          await fetchForecast(data[0].id, data[0]);
         }
         setLastUpdated(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
-      } catch (e) {
+      } catch (e: unknown) {
         console.error(e);
+        setLoadError(e instanceof Error ? e.message : 'Failed to load cyclone data from backend.');
       } finally {
         setLoading(false);
       }
@@ -94,13 +99,18 @@ export default function TrackForecastPage() {
   }, []);
 
   async function fetchForecast(id: string, cached?: Cyclone) {
+    setForecastLoading(true);
+    setForecastError(null);
     try {
       const f = await apiClient.getTrackForecast(id, cached || selected || undefined);
       setForecast(f);
       setSelectedTimePoint(null);
-    } catch (e) {
+    } catch (e: unknown) {
       console.error(e);
       setForecast(null);
+      setForecastError(e instanceof Error ? e.message : 'Failed to retrieve track forecast.');
+    } finally {
+      setForecastLoading(false);
     }
   }
 
@@ -109,7 +119,7 @@ export default function TrackForecastPage() {
     await fetchForecast(cyclone.id, cyclone);
   };
 
-  // Derive Map Coordinates and Tracks
+  // Derive Map Coordinates and Tracks (never synthesize fake past or future tracks)
   const mapCenter: [number, number] = useMemo(() => {
     return selected?.coordinates 
       ? [selected.coordinates.lat, selected.coordinates.lon] 
@@ -120,32 +130,18 @@ export default function TrackForecastPage() {
     if (!selected || !selected.coordinates) return { historicalTrack: [], predictedTrack: [] };
 
     const { lat, lon } = selected.coordinates;
-    const dir = selected.movementDirection ?? 330;
-    const dirRad = (dir * Math.PI) / 180;
-    const dLat = Math.cos(dirRad);
-    const dLon = Math.sin(dirRad);
 
-    // 3 past observed points (-18h, -12h, -6h, 0h)
-    const history: [number, number][] = [
-      [lat - dLat * 2.1, lon - dLon * 2.1],
-      [lat - dLat * 1.4, lon - dLon * 1.4],
-      [lat - dLat * 0.7, lon - dLon * 0.7],
-      [lat, lon]
-    ];
+    // Historical polyline omitted unless actual sequence observations are fetched from backend
+    const history: [number, number][] = [];
 
-    // Predicted forward track from forecast points or projected vector
-    const future: [number, number][] = forecast && forecast.points?.length > 0
-      ? [
-          [lat, lon],
-          ...forecast.points.map(p => [p.coordinates.lat, p.coordinates.lon] as [number, number])
-        ]
-      : [
-          [lat, lon],
-          [lat + dLat * 1.4, lon + dLon * 1.4],
-          [lat + dLat * 2.8, lon + dLon * 2.8],
-          [lat + dLat * 4.2, lon + dLon * 4.2],
-          [lat + dLat * 5.6, lon + dLon * 5.6]
-        ];
+    // Predicted forward track ONLY when real LSTM forecast points exist
+    const future: [number, number][] =
+      forecast && forecast.points && forecast.points.length > 0
+        ? [
+            [lat, lon],
+            ...forecast.points.map((p) => [p.coordinates.lat, p.coordinates.lon] as [number, number]),
+          ]
+        : [];
 
     return { historicalTrack: history, predictedTrack: future };
   }, [selected, forecast]);
@@ -360,12 +356,12 @@ export default function TrackForecastPage() {
                   <div className="bg-slate-50 p-2 rounded border border-slate-100">
                     <div className="flex items-center justify-between text-[10px] text-slate-500">
                       <span>Forward Vector</span>
-                      <span className="text-[8px] font-bold px-1 bg-amber-100 text-amber-800 rounded">DERIVED</span>
+                      <span className="text-[8px] font-bold px-1 bg-slate-200 text-slate-700 rounded">OBS</span>
                     </div>
                     <div className="text-xs font-bold text-slate-900 mt-0.5">
                       {selected.movementSpeed !== null && selected.movementDirection !== null
                         ? `${getCompassDirection(selected.movementDirection)} • ${selected.movementSpeed} km/h`
-                        : 'NW • 18 km/h'}
+                        : 'Unavailable'}
                     </div>
                   </div>
 
@@ -375,7 +371,9 @@ export default function TrackForecastPage() {
                       <span className="text-[8px] font-bold px-1 bg-indigo-100 text-indigo-800 rounded">MODEL</span>
                     </div>
                     <div className="text-xs font-bold text-indigo-700 mt-0.5">
-                      48 Hours (+3h...+48h)
+                      {forecast?.points && forecast.points.length > 0
+                        ? '+6h, +12h, +24h, +48h'
+                        : 'Unavailable'}
                     </div>
                   </div>
 
@@ -424,10 +422,10 @@ export default function TrackForecastPage() {
                       <span className="text-[10px] uppercase bg-blue-200 px-1 rounded">Selected</span>
                     </div>
                     <div className="mt-1 grid grid-cols-2 gap-1 text-[10px]">
-                      <div>Coordinates: <strong>{activeTimePointData.coordinates.lat.toFixed(1)}°N, {activeTimePointData.coordinates.lon.toFixed(1)}°E</strong></div>
-                      <div>Wind: <strong>{formatWindSpeed(activeTimePointData.windSpeed)}</strong></div>
-                      <div>Uncertainty Radius: <strong>{(activeTimePointData.uncertaintyRadius / 1000).toFixed(0)} km</strong></div>
-                      <div>Category: <strong>{activeTimePointData.category}</strong></div>
+                      <div>Coordinates: <strong>{activeTimePointData.coordinates.lat.toFixed(2)}°N, {activeTimePointData.coordinates.lon.toFixed(2)}°E</strong></div>
+                      <div>Valid Time: <strong>{activeTimePointData.forecastTimestamp ? new Date(activeTimePointData.forecastTimestamp).toUTCString() : 'Unavailable'}</strong></div>
+                      <div>Uncertainty: <strong>{activeTimePointData.uncertaintyRadius ? `±${(activeTimePointData.uncertaintyRadius / 1000).toFixed(0)} km` : 'Unavailable'}</strong></div>
+                      <div>Wind Forecast: <strong>{formatWindSpeed(activeTimePointData.windSpeed, 'Not predicted')}</strong></div>
                     </div>
                   </div>
                 )}
@@ -495,7 +493,15 @@ export default function TrackForecastPage() {
               </button>
 
               {/* Forecast Points */}
-              {forecast?.points && forecast.points.length > 0 ? (
+              {forecastLoading ? (
+                <div className="col-span-1 sm:col-span-4 p-3 bg-slate-50 rounded border border-slate-200 text-xs text-slate-500 flex items-center justify-center">
+                  Loading track forecast...
+                </div>
+              ) : forecastError ? (
+                <div className="col-span-1 sm:col-span-4 p-3 bg-rose-50 rounded border border-rose-200 text-xs text-rose-700 flex items-center justify-center">
+                  {forecastError}
+                </div>
+              ) : forecast?.points && forecast.points.length > 0 ? (
                 forecast.points.map((point) => {
                   const isSelected = selectedTimePoint === point.hour;
                   return (
@@ -511,21 +517,21 @@ export default function TrackForecastPage() {
                       <div className="flex justify-between items-center text-xs mb-1">
                         <span className="font-bold text-slate-900">+{point.hour}h</span>
                         <span className="text-[9px] font-bold px-1 bg-indigo-100 text-indigo-700 rounded">
-                          ±{(point.uncertaintyRadius / 1000).toFixed(0)}km
+                          {point.uncertaintyRadius ? `±${(point.uncertaintyRadius / 1000).toFixed(0)}km` : 'LSTM'}
                         </span>
                       </div>
                       <div className="text-[11px] text-slate-600 font-mono">
-                        {point.coordinates.lat.toFixed(1)}°N, {point.coordinates.lon.toFixed(1)}°E
+                        {point.coordinates.lat.toFixed(2)}°N, {point.coordinates.lon.toFixed(2)}°E
                       </div>
                       <div className="text-[10px] text-slate-500 mt-0.5 truncate">
-                        {formatWindSpeed(point.windSpeed)} • {point.category.split(' ')[0]}
+                        {point.forecastTimestamp ? new Date(point.forecastTimestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Timestamp unavailable'}
                       </div>
                     </button>
                   );
                 })
               ) : (
-                <div className="col-span-1 sm:col-span-4 p-3 bg-slate-50 rounded border border-slate-200 text-xs text-slate-500 flex items-center justify-center">
-                  Trajectory model requires ≥ 8 historical observations (INSUFFICIENT_OBSERVATIONS). Trajectory projection unavailable.
+                <div className="col-span-1 sm:col-span-4 p-3 bg-slate-50 rounded border border-slate-200 text-xs text-slate-600 flex items-center justify-center text-center">
+                  {forecast?.unavailableReason || 'Track forecast unavailable — insufficient valid observations.'}
                 </div>
               )}
             </div>
@@ -536,10 +542,10 @@ export default function TrackForecastPage() {
             <div className="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
               <div>
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900">Predicted Track Trajectory Table</h3>
-                <p className="text-[11px] text-slate-500">Coordinate projections, wind dissipation model, and uncertainty envelopes</p>
+                <p className="text-[11px] text-slate-500">Coordinate projections at +6h, +12h, +24h, +48h horizons from Track LSTM</p>
               </div>
               <span className="px-2 py-0.5 text-[10px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 rounded">
-                MODEL PREDICTED
+                {forecast?.points && forecast.points.length > 0 ? 'MODEL PREDICTED' : 'UNAVAILABLE'}
               </span>
             </div>
 
@@ -548,10 +554,10 @@ export default function TrackForecastPage() {
                 <thead>
                   <tr className="bg-slate-50/70 border-b border-slate-200 text-slate-500 uppercase tracking-wider font-semibold text-[10px]">
                     <th className="px-4 py-2.5">Horizon</th>
+                    <th className="px-4 py-2.5">Forecast Time (UTC)</th>
                     <th className="px-4 py-2.5">Latitude</th>
                     <th className="px-4 py-2.5">Longitude</th>
                     <th className="px-4 py-2.5">Projected Wind</th>
-                    <th className="px-4 py-2.5">Classification</th>
                     <th className="px-4 py-2.5 text-center">Uncertainty Radius</th>
                     <th className="px-4 py-2.5 text-right">Confidence</th>
                   </tr>
@@ -563,6 +569,9 @@ export default function TrackForecastPage() {
                       <span className="w-2 h-2 rounded-full bg-red-600 mr-2"></span>
                       Now (Observed)
                     </td>
+                    <td className="px-4 py-2.5 font-mono text-slate-600 text-[11px]">
+                      {selected.timestamp ? new Date(selected.timestamp).toISOString() : 'Unavailable'}
+                    </td>
                     <td className="px-4 py-2.5 font-mono text-slate-800">
                       {selected.coordinates ? `${selected.coordinates.lat.toFixed(2)}°N` : '--'}
                     </td>
@@ -570,19 +579,14 @@ export default function TrackForecastPage() {
                       {selected.coordinates ? `${selected.coordinates.lon.toFixed(2)}°E` : '--'}
                     </td>
                     <td className="px-4 py-2.5 font-semibold text-slate-900">
-                      {formatWindSpeed(selected.windSpeed, '--')}
-                    </td>
-                    <td className="px-4 py-2.5">
-                      <span className="text-[10px] px-1.5 py-0.5 rounded font-semibold bg-slate-200 text-slate-800">
-                        {selected.currentCategory}
-                      </span>
+                      {formatWindSpeed(selected.windSpeed, 'Unavailable')}
                     </td>
                     <td className="px-4 py-2.5 text-center text-slate-500 font-mono text-xs">
                       Database Observation
                     </td>
                     <td className="px-4 py-2.5 text-right">
                       <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800">
-                        100% Observed
+                        Observed Fix
                       </span>
                     </td>
                   </tr>
@@ -591,7 +595,6 @@ export default function TrackForecastPage() {
                   {forecast?.points && forecast.points.length > 0 ? (
                     forecast.points.map((p) => {
                       const isSelected = selectedTimePoint === p.hour;
-                      const catStyle = CATEGORY_COLORS[p.category] || { bg: "bg-slate-100", text: "text-slate-700", border: "border-slate-200" };
                       return (
                         <tr
                           key={p.hour}
@@ -604,22 +607,20 @@ export default function TrackForecastPage() {
                             <span className="w-2 h-2 rounded-full bg-indigo-600 mr-2"></span>
                             +{p.hour} Hours
                           </td>
+                          <td className="px-4 py-2.5 font-mono text-slate-600 text-[11px]">
+                            {p.forecastTimestamp || 'Unavailable'}
+                          </td>
                           <td className="px-4 py-2.5 font-mono text-slate-700">
                             {p.coordinates.lat.toFixed(2)}°N
                           </td>
                           <td className="px-4 py-2.5 font-mono text-slate-700">
                             {p.coordinates.lon.toFixed(2)}°E
                           </td>
-                          <td className="px-4 py-2.5 font-semibold text-slate-900">
-                            {formatWindSpeed(p.windSpeed)}
+                          <td className="px-4 py-2.5 text-slate-500 italic">
+                            Not predicted by Track LSTM
                           </td>
-                          <td className="px-4 py-2.5">
-                            <span className={`text-[10px] px-1.5 py-0.5 rounded font-semibold border ${catStyle.bg} ${catStyle.text} ${catStyle.border}`}>
-                              {p.category}
-                            </span>
-                          </td>
-                          <td className="px-4 py-2.5 text-center text-indigo-700 font-bold font-mono">
-                            ±{(p.uncertaintyRadius / 1000).toFixed(0)} km
+                          <td className="px-4 py-2.5 text-center text-slate-500 font-mono">
+                            {p.uncertaintyRadius ? `±${(p.uncertaintyRadius / 1000).toFixed(0)} km` : 'Unvalidated'}
                           </td>
                           <td className="px-4 py-2.5 text-right">
                             <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200">
@@ -632,7 +633,7 @@ export default function TrackForecastPage() {
                   ) : (
                     <tr>
                       <td colSpan={7} className="px-4 py-4 text-center text-slate-500 italic">
-                        Insufficient historical fixes (&lt; 8 observations) for autoregressive track generation.
+                        {forecast?.unavailableReason || 'Track forecast unavailable — insufficient valid observations.'}
                       </td>
                     </tr>
                   )}
@@ -654,38 +655,35 @@ export default function TrackForecastPage() {
                       Forecast Uncertainty Breakdown
                     </h3>
                   </div>
-                  <span className="text-[10px] text-slate-400">Error Radius Envelopes</span>
+                  <span className="text-[10px] text-amber-700 font-semibold">Uncalibrated</span>
                 </div>
 
                 <div className="space-y-2.5 text-xs">
                   <p className="text-[11px] text-slate-600 leading-relaxed">
-                    Uncertainty envelopes expand with time horizon due to atmospheric steering variability and Coriolis deflection uncertainty.
+                    Per-storm error-cone radii are unavailable because the current Track LSTM checkpoint outputs deterministic point coordinates only without a validated uncertainty model.
                   </p>
 
                   <div className="grid grid-cols-3 gap-2 text-center">
                     <div className="bg-slate-50 p-2 rounded border border-slate-100">
-                      <div className="text-[10px] text-slate-500 font-bold uppercase">+12h Radius</div>
-                      <div className="text-base font-bold text-slate-900 mt-0.5">35 km</div>
-                      <span className="text-[9px] text-emerald-600 font-medium">High Precision</span>
+                      <div className="text-[10px] text-slate-500 font-bold uppercase">+12h Cone</div>
+                      <div className="text-sm font-bold text-slate-700 mt-0.5">Unavailable</div>
                     </div>
 
                     <div className="bg-slate-50 p-2 rounded border border-slate-100">
-                      <div className="text-[10px] text-slate-500 font-bold uppercase">+24h Radius</div>
-                      <div className="text-base font-bold text-slate-900 mt-0.5">55 km</div>
-                      <span className="text-[9px] text-emerald-600 font-medium">High Precision</span>
+                      <div className="text-[10px] text-slate-500 font-bold uppercase">+24h Cone</div>
+                      <div className="text-sm font-bold text-slate-700 mt-0.5">Unavailable</div>
                     </div>
 
                     <div className="bg-slate-50 p-2 rounded border border-slate-100">
-                      <div className="text-[10px] text-slate-500 font-bold uppercase">+48h Radius</div>
-                      <div className="text-base font-bold text-slate-900 mt-0.5">120 km</div>
-                      <span className="text-[9px] text-amber-600 font-medium">Moderate Expansion</span>
+                      <div className="text-[10px] text-slate-500 font-bold uppercase">+48h Cone</div>
+                      <div className="text-sm font-bold text-slate-700 mt-0.5">Unavailable</div>
                     </div>
                   </div>
                 </div>
               </div>
 
               <div className="mt-3 pt-2 border-t border-slate-100 text-[10px] text-slate-400 italic">
-                * Cones are generated using validated historical error distributions for the North Indian Ocean basin.
+                * See historical test-set benchmark errors on the right panel for observed error magnitudes.
               </div>
             </div>
 
@@ -696,11 +694,11 @@ export default function TrackForecastPage() {
                   <div className="flex items-center space-x-2">
                     <ShieldCheck className="w-4 h-4 text-emerald-600" />
                     <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900">
-                      Forecast Performance (Validated)
+                      Forecast Performance (Test Set Benchmark)
                     </h3>
                   </div>
-                  <span className="text-[10px] font-bold px-1.5 py-0.5 bg-emerald-50 text-emerald-700 rounded border border-emerald-200">
-                    VALIDATED
+                  <span className="text-[10px] font-bold px-1.5 py-0.5 bg-slate-100 text-slate-700 rounded border border-slate-200">
+                    {metrics?.trackDetails ? 'EVALUATED' : 'UNAVAILABLE'}
                   </span>
                 </div>
 
@@ -708,35 +706,43 @@ export default function TrackForecastPage() {
                   <div className="grid grid-cols-3 gap-2 text-center">
                     <div className="bg-slate-50 p-2 rounded border border-slate-100">
                       <div className="text-[10px] text-slate-500 uppercase font-medium">12h Mean Error</div>
-                      <div className="text-sm font-bold text-slate-900 mt-0.5">22.4 km</div>
+                      <div className="text-sm font-bold text-slate-900 mt-0.5">
+                        {metrics?.trackDetails ? `${metrics.trackDetails.error12hKm} km` : 'Unavailable'}
+                      </div>
                     </div>
 
                     <div className="bg-slate-50 p-2 rounded border border-slate-100">
                       <div className="text-[10px] text-slate-500 uppercase font-medium">24h Mean Error</div>
-                      <div className="text-sm font-bold text-slate-900 mt-0.5">41.2 km</div>
+                      <div className="text-sm font-bold text-slate-900 mt-0.5">
+                        {metrics?.trackDetails ? `${metrics.trackDetails.error24hKm} km` : 'Unavailable'}
+                      </div>
                     </div>
 
                     <div className="bg-slate-50 p-2 rounded border border-slate-100">
                       <div className="text-[10px] text-slate-500 uppercase font-medium">48h Mean Error</div>
-                      <div className="text-sm font-bold text-slate-900 mt-0.5">78.5 km</div>
+                      <div className="text-sm font-bold text-slate-900 mt-0.5">
+                        {metrics?.trackDetails ? `${metrics.trackDetails.error48hKm} km` : 'Unavailable'}
+                      </div>
                     </div>
                   </div>
 
                   <div className="p-2 bg-slate-50 rounded border border-slate-100 text-[11px] text-slate-600 space-y-1 mt-2">
                     <div className="flex justify-between">
-                      <span className="text-slate-500">Benchmark Reference:</span>
-                      <span className="font-semibold text-slate-800">IMD Best Track Verification (2014-2024)</span>
+                      <span className="text-slate-500">Test Sample Count:</span>
+                      <span className="font-semibold text-slate-800">
+                        {metrics?.trackDetails ? `${metrics.trackDetails.sampleCount} sequences (IBTrACS NI >= 2021)` : 'Unavailable'}
+                      </span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-slate-500">Validation Protocol:</span>
-                      <span className="font-semibold text-slate-800">Physics-Constrained Autoregressive LSTM</span>
+                      <span className="text-slate-500">Horizons Evaluated:</span>
+                      <span className="font-semibold text-slate-800">+6h, +12h, +24h, +48h</span>
                     </div>
                   </div>
                 </div>
               </div>
 
               <div className="mt-2 text-[10px] text-slate-400 italic">
-                * Historical verification metrics provide baseline performance context.
+                * Metrics loaded live from backend /models/metrics evaluation report.
               </div>
             </div>
 
@@ -755,26 +761,25 @@ export default function TrackForecastPage() {
 
               <div className="flex items-center">
                 <Database className="w-3.5 h-3.5 mr-1 text-slate-400" />
-                <span className="text-slate-400 mr-1">Input Feeds:</span>
-                <span className="font-semibold text-slate-700">Database Seed Coordinates + Storm Telemetry</span>
+                <span className="text-slate-400 mr-1">Provenance:</span>
+                <span className="font-semibold text-slate-700">{forecast?.provenance || 'UNAVAILABLE'}</span>
               </div>
             </div>
 
             <div className="flex items-center gap-x-3">
               <div>
-                <span className="text-slate-400 mr-1">Forecast Horizon:</span>
-                <span className="font-semibold text-slate-700">48 Hours (+3h to +48h, 16 points)</span>
-              </div>
-
-              <div className="hidden sm:inline text-slate-300">•</div>
-
-              <div className="flex items-center text-amber-700 font-semibold">
-                <ShieldCheck className="w-3.5 h-3.5 mr-1 text-amber-600" />
-                <span>Telemetry: Database / API Pending</span>
+                <span className="text-slate-400 mr-1">Forecast Horizons:</span>
+                <span className="font-semibold text-slate-700">+6h, +12h, +24h, +48h</span>
               </div>
             </div>
           </div>
         </>
+      ) : loadError ? (
+        <div className="bg-rose-50 rounded-lg border border-rose-200 shadow-sm p-8 text-center text-rose-800">
+          <AlertTriangle className="w-10 h-10 text-rose-500 mx-auto mb-2" />
+          <h3 className="text-sm font-bold">Failed to Load Cyclones</h3>
+          <p className="text-xs mt-1">{loadError}</p>
+        </div>
       ) : (
         <div className="bg-white rounded-lg border border-slate-200 shadow-sm p-12 text-center">
           <Navigation className="w-12 h-12 text-slate-300 mx-auto mb-3" />

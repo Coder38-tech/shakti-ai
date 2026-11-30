@@ -137,10 +137,11 @@ export interface SystemStatus {
 
 export interface ForecastPoint {
   hour: number;
+  forecastTimestamp?: string;
   coordinates: Coordinates;
-  windSpeed: number;
-  category: CycloneCategory;
-  uncertaintyRadius: number; // in meters (for the cone)
+  windSpeed: number | null;
+  category: CycloneCategory | null;
+  uncertaintyRadius: number | null; // null unless supported by validated cone model
 }
 
 export interface LandfallPrediction {
@@ -155,15 +156,19 @@ export interface TrackForecast {
   points: ForecastPoint[];
   landfall: LandfallPrediction | null;
   confidence: {
-    track: number; // percentage
-    intensity: number; // percentage
-    overall: number; // percentage
+    track: number | null;
+    intensity: number | null;
+    overall: number | null;
   };
+  baseTimestamp?: string | null;
+  provenance?: string;
+  warnings?: string[];
+  unavailableReason?: string | null;
   isDemo: boolean;
   issuedAt: string;
 }
 
-export type RIRiskLevel = 'Low' | 'Moderate' | 'High' | 'Critical';
+export type RIRiskLevel = 'Low' | 'Moderate' | 'High' | 'Critical' | 'Unavailable';
 
 export interface RITrendSignals {
   windSpeedChange: string; // e.g., "+35kt / 24h"
@@ -175,15 +180,22 @@ export interface RITrendSignals {
 
 export interface RIPrediction {
   cycloneId: string;
+  isAvailable?: boolean;
+  unavailableReason?: string | null;
   riskLevel: RIRiskLevel;
-  probability: number; // 0-100
+  probability: number | null; // 0-100 calibrated percentage, or null if unavailable
+  rawProbability?: number | null; // 0-100 raw sigmoid percentage before Platt scaling
+  calibratedProbability?: number | null;
+  decisionThreshold?: number | null;
+  isExpected?: boolean | null;
+  calibrationStatus?: string;
   classification?: string; // Real classification from backend ML model
   leadTime: string; // e.g., "24h"
   thresholdDefinition: string; // e.g., "≥30 knots increase in 24 hours"
   signals: RITrendSignals;
   modelMetrics: {
-    precision: number;
-    recall: number;
+    precision: number | null;
+    recall: number | null;
     evaluationDate: string;
     limitationNote: string;
   };
@@ -266,7 +278,7 @@ export interface BackendCyclone {
   created_at?: string;
   updated_at?: string;
   observations?: BackendObservation[];
-  predictions?: any[];
+  predictions?: Record<string, unknown>[];
 }
 
 export interface CenterPredictionResponse {
@@ -279,9 +291,13 @@ export interface CenterPredictionResponse {
   previous_latitude?: number | null;
   previous_longitude?: number | null;
   delta_time_hours?: number | null;
-  source: string; // "MODEL_PREDICTED_ANCHORED" | "FALLBACK_NO_ANCHOR" | "DATABASE_OBSERVED"
-  status: string; // "PREDICTED" | "INITIAL_OBSERVATION_NO_ANCHOR"
-  confidence: number;
+  source: string;
+  status: string;
+  data_available?: boolean;
+  provenance?: string | null;
+  confidence: number | null;
+  confidence_status?: string;
+  reason?: string | null;
   generated_at: string;
   latency_ms: number;
   warnings?: string[] | null;
@@ -290,10 +306,18 @@ export interface CenterPredictionResponse {
 export interface BackendIntensityResponse {
   cyclone_id: string;
   model: BackendModelStatus | string;
-  maximum_sustained_wind_kmh: number;
-  classification: string;
+  status?: string;
+  data_available?: boolean;
+  maximum_sustained_wind_kmh: number | null;
+  maximum_sustained_wind_knots?: number | null;
+  wind_unit?: string;
+  classification: string | null;
   central_pressure_hpa: number | null;
-  confidence: number;
+  confidence: number | null;
+  confidence_status?: string;
+  provenance?: string;
+  reason?: string | null;
+  persistence_status?: string | null;
   generated_at: string;
   latency_ms: number;
 }
@@ -301,24 +325,46 @@ export interface BackendIntensityResponse {
 export interface BackendRIResponse {
   cyclone_id: string;
   model: BackendModelStatus | string;
-  risk_probability: number;
-  classification: string;
-  confidence: number;
+  status?: string;
+  data_available?: boolean;
+  risk_probability: number | null;
+  raw_probability?: number | null;
+  calibrated_probability?: number | null;
+  decision_threshold?: number | null;
+  is_ri_expected?: boolean | null;
+  classification: string | null;
+  lead_time_hours?: number;
+  confidence: number | null;
+  confidence_status?: string;
+  calibration_note?: string | null;
+  provenance?: string;
+  reason?: string | null;
+  persistence_status?: string | null;
   generated_at: string;
   latency_ms: number;
 }
 
 export interface BackendTrackForecastPoint {
   lead_hours: number;
+  forecast_timestamp?: string;
   latitude: number;
   longitude: number;
-  confidence: number;
+  confidence: number | null;
+  confidence_status?: string;
 }
 
 export interface BackendTrackResponse {
   cyclone_id: string;
   model: BackendModelStatus | string;
+  status?: string;
+  data_available?: boolean;
+  horizons_hours?: number[];
+  base_timestamp?: string | null;
   forecast: BackendTrackForecastPoint[];
+  provenance?: string;
+  reason?: string | null;
+  warnings?: string[] | null;
+  persistence_status?: string | null;
   generated_at: string;
   latency_ms: number;
 }
@@ -400,6 +446,7 @@ export interface UnifiedForecastMetadata {
   observation_count: number;
   active_cyclone: boolean;
   satellite_source?: string | null;
+  persistence_status?: string | null;
 }
 
 export interface UnifiedForecastResponse {
@@ -422,7 +469,7 @@ export interface BackendModelInfo {
   loaded: boolean;
   device: string;
   checkpoint?: string;
-  metrics?: Record<string, any>;
+  metrics?: Record<string, unknown>;
 }
 
 export type IngestionOperationalStatus =
@@ -464,7 +511,7 @@ export interface BackendHealthResponse {
     ri_predictor?: { status: string; details?: Record<string, string> };
     track_predictor?: { status: string; details?: Record<string, string> };
     ingestion_service?: { status: string; details?: Record<string, string> };
-    [key: string]: any;
+    [key: string]: unknown;
   };
 }
 

@@ -164,34 +164,48 @@ class RealMOSDACParser:
                     f"Nearest valid pixel ({matched_lat:.2f}, {matched_lon:.2f}) has coordinate error of {coord_error_deg:.2f}°."
                 )
 
-            # 4. Multi-Resolution Geographic Window Boundaries
-            # In 4km space (TIR1, WV), target is 128x128 centered at (r0, c0)
+            # 4. Multi-Resolution Geographic Window Boundaries (honoring request.crop_size_km)
+            # Native INSAT-3DS Imager spacing: 4 km/px (TIR1/WV) and 1 km/px (VIS).
+            # At default ~500 km (496-528 km), preserve exact native 128x128 4km pixel window.
+            crop_km = float(request.crop_size_km or 500.0)
             H4, W4 = lat_grid_raw.shape
-            half_win_4k = 64
+            if abs(crop_km - 500.0) <= 16.0:
+                half_win_4k = 64
+            else:
+                half_win_4k = max(8, int(round((crop_km / 2.0) / 4.0)))
             r_min_4k = max(0, r0 - half_win_4k)
             r_max_4k = min(H4, r0 + half_win_4k)
             c_min_4k = max(0, c0 - half_win_4k)
             c_max_4k = min(W4, c0 + half_win_4k)
+            target_4k_side = half_win_4k * 2
 
-            # In 1km space (VIS), target is 512x512 centered at (4*r0, 4*c0)
+            # In 1km space (VIS), window side scales 4x relative to 4km grid
             H1, W1 = H4 * 4, W4 * 4
-            half_win_1k = 256
+            half_win_1k = half_win_4k * 4
             r_min_1k = max(0, 4 * r0 - half_win_1k)
             r_max_1k = min(H1, 4 * r0 + half_win_1k)
             c_min_1k = max(0, 4 * c0 - half_win_1k)
             c_max_1k = min(W1, 4 * c0 + half_win_1k)
+            target_1k_side = half_win_1k * 2
+
+            def _resample_to_128(arr_2d: np.ndarray) -> np.ndarray:
+                if arr_2d.shape == (128, 128):
+                    return arr_2d.astype(np.float32)
+                t = torch.from_numpy(arr_2d.astype(np.float32)).unsqueeze(0).unsqueeze(0)
+                mode = "area" if (arr_2d.shape[0] >= 128 and arr_2d.shape[1] >= 128) else "bilinear"
+                kwargs = {"align_corners": False} if mode == "bilinear" else {}
+                return F.interpolate(t, size=(128, 128), mode=mode, **kwargs).squeeze().numpy().astype(np.float32)
 
             # 5. Extract and Calibrate IR Channel (/IMG_TIR1)
             if "IMG_TIR1" not in h5f:
                 raise KeyError("Dataset /IMG_TIR1 missing from HDF5 file.")
             
             raw_tir1_crop = h5f["IMG_TIR1"][0, r_min_4k:r_max_4k, c_min_4k:c_max_4k]
-            # Pad if near boundary
-            if raw_tir1_crop.shape != (128, 128):
-                pad_tir1 = np.zeros((128, 128), dtype=raw_tir1_crop.dtype)
+            if raw_tir1_crop.shape != (target_4k_side, target_4k_side):
+                pad_tir1 = np.zeros((target_4k_side, target_4k_side), dtype=raw_tir1_crop.dtype)
                 pad_tir1[:raw_tir1_crop.shape[0], :raw_tir1_crop.shape[1]] = raw_tir1_crop
                 raw_tir1_crop = pad_tir1
-                warnings.append("IR channel cropped window was boundary-padded to 128x128.")
+                warnings.append(f"IR channel cropped window was boundary-padded to {target_4k_side}x{target_4k_side}.")
 
             tir1_lut = h5f["IMG_TIR1_TEMP"][:] if "IMG_TIR1_TEMP" in h5f else None
             tir1_dn = np.clip(raw_tir1_crop, 0, 1023)
@@ -201,20 +215,22 @@ class RealMOSDACParser:
                 valid_tir1 = (tir1_tb >= 150.0) & (tir1_tb <= 350.0)
                 mean_tb = float(np.nanmean(tir1_tb[valid_tir1])) if np.any(valid_tir1) else 280.0
                 tir1_tb_clean = np.where(valid_tir1, tir1_tb, mean_tb)
-                ir_norm = np.clip((tir1_tb_clean - self.IR_MIN_TEMP_K) / (self.IR_MAX_TEMP_K - self.IR_MIN_TEMP_K), 0.0, 1.0).astype(np.float32)
+                ir_norm = _resample_to_128(
+                    np.clip((tir1_tb_clean - self.IR_MIN_TEMP_K) / (self.IR_MAX_TEMP_K - self.IR_MIN_TEMP_K), 0.0, 1.0).astype(np.float32)
+                )
             else:
-                ir_norm = np.clip(tir1_dn / 1023.0, 0.0, 1.0).astype(np.float32)
+                ir_norm = _resample_to_128(np.clip(tir1_dn / 1023.0, 0.0, 1.0).astype(np.float32))
 
             # 6. Extract and Calibrate Water Vapor Channel (/IMG_WV)
             if "IMG_WV" not in h5f:
                 raise KeyError("Dataset /IMG_WV missing from HDF5 file.")
 
             raw_wv_crop = h5f["IMG_WV"][0, r_min_4k:r_max_4k, c_min_4k:c_max_4k]
-            if raw_wv_crop.shape != (128, 128):
-                pad_wv = np.zeros((128, 128), dtype=raw_wv_crop.dtype)
+            if raw_wv_crop.shape != (target_4k_side, target_4k_side):
+                pad_wv = np.zeros((target_4k_side, target_4k_side), dtype=raw_wv_crop.dtype)
                 pad_wv[:raw_wv_crop.shape[0], :raw_wv_crop.shape[1]] = raw_wv_crop
                 raw_wv_crop = pad_wv
-                warnings.append("WV channel cropped window was boundary-padded to 128x128.")
+                warnings.append(f"WV channel cropped window was boundary-padded to {target_4k_side}x{target_4k_side}.")
 
             wv_lut = h5f["IMG_WV_TEMP"][:] if "IMG_WV_TEMP" in h5f else None
             wv_dn = np.clip(raw_wv_crop, 0, 1023)
@@ -223,20 +239,22 @@ class RealMOSDACParser:
                 valid_wv = (wv_tb >= 150.0) & (wv_tb <= 350.0)
                 mean_wv_tb = float(np.nanmean(wv_tb[valid_wv])) if np.any(valid_wv) else 240.0
                 wv_tb_clean = np.where(valid_wv, wv_tb, mean_wv_tb)
-                wv_norm = np.clip((wv_tb_clean - self.WV_MIN_TEMP_K) / (self.WV_MAX_TEMP_K - self.WV_MIN_TEMP_K), 0.0, 1.0).astype(np.float32)
+                wv_norm = _resample_to_128(
+                    np.clip((wv_tb_clean - self.WV_MIN_TEMP_K) / (self.WV_MAX_TEMP_K - self.WV_MIN_TEMP_K), 0.0, 1.0).astype(np.float32)
+                )
             else:
-                wv_norm = np.clip(wv_dn / 1023.0, 0.0, 1.0).astype(np.float32)
+                wv_norm = _resample_to_128(np.clip(wv_dn / 1023.0, 0.0, 1.0).astype(np.float32))
 
             # 7. Extract, Calibrate, and Resample Visible Channel (/IMG_VIS)
             if "IMG_VIS" not in h5f:
                 raise KeyError("Dataset /IMG_VIS missing from HDF5 file.")
 
             raw_vis_crop = h5f["IMG_VIS"][0, r_min_1k:r_max_1k, c_min_1k:c_max_1k]
-            if raw_vis_crop.shape != (512, 512):
-                pad_vis = np.zeros((512, 512), dtype=raw_vis_crop.dtype)
+            if raw_vis_crop.shape != (target_1k_side, target_1k_side):
+                pad_vis = np.zeros((target_1k_side, target_1k_side), dtype=raw_vis_crop.dtype)
                 pad_vis[:raw_vis_crop.shape[0], :raw_vis_crop.shape[1]] = raw_vis_crop
                 raw_vis_crop = pad_vis
-                warnings.append("VIS channel cropped window was boundary-padded to 512x512.")
+                warnings.append(f"VIS channel cropped window was boundary-padded to {target_1k_side}x{target_1k_side}.")
 
             vis_lut = h5f["IMG_VIS_ALBEDO"][:] if "IMG_VIS_ALBEDO" in h5f else None
             vis_dn = np.clip(raw_vis_crop, 0, 1023)

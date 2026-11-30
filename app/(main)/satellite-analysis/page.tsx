@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState, useMemo, useCallback } from "react";
 import Link from 'next/link';
 import { apiClient } from "@/lib/api/client";
 import { useMode } from "@/app/context/ModeContext";
@@ -61,6 +61,42 @@ export default function SatelliteAnalysisPage() {
 
   const { mode } = useMode();
 
+  const loadSatelliteAnalysis = useCallback(async (
+    cycloneId: string,
+    source: 'REAL_MOSDAC_FILE' | 'UPLOADED_MOSDAC_INSAT3DS' | 'SYNTHETIC_TEST_FIXTURE',
+    uploadPath?: string | null
+  ) => {
+    if (source === 'UPLOADED_MOSDAC_INSAT3DS' && !uploadPath && !uploadedProduct?.file_path) {
+      return;
+    }
+    setAnalyzing(true);
+    setErrorMessage(null);
+    try {
+      const payload: {
+        cyclone_id: string;
+        satellite_source: 'REAL_MOSDAC_FILE' | 'UPLOADED_MOSDAC_INSAT3DS' | 'SYNTHETIC_TEST_FIXTURE';
+        crop_size_km: number;
+        satellite_file_path?: string | null;
+      } = {
+        cyclone_id: cycloneId,
+        satellite_source: source,
+        crop_size_km: 500.0,
+      };
+      if (source === 'UPLOADED_MOSDAC_INSAT3DS') {
+        payload.satellite_file_path = uploadPath || uploadedProduct?.file_path;
+      }
+      const response = await apiClient.getUnifiedForecast(payload);
+      setUnifiedForecast(response);
+      setLastUpdated(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Failed to execute satellite analysis";
+      console.error("Satellite analysis request failed:", err);
+      setErrorMessage(msg);
+    } finally {
+      setAnalyzing(false);
+    }
+  }, [uploadedProduct]);
+
   // 1. Initial Data Load
   useEffect(() => {
     async function init() {
@@ -77,48 +113,18 @@ export default function SatelliteAnalysisPage() {
         if (list.length > 0) {
           const initialId = list[0].id;
           setSelectedCycloneId(initialId);
-          await loadSatelliteAnalysis(initialId, satelliteSource);
+          await loadSatelliteAnalysis(initialId, 'REAL_MOSDAC_FILE');
         }
-      } catch (err: any) {
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : "Failed to load cyclones";
         console.error("Failed to load initial satellite analysis data:", err);
-        setErrorMessage(err.message || "Failed to load cyclones");
+        setErrorMessage(msg);
       } finally {
         setLoading(false);
       }
     }
     init();
-  }, []);
-
-  // 2. Fetch Unified Forecast with Satellite Source
-  const loadSatelliteAnalysis = async (
-    cycloneId: string, 
-    source: 'REAL_MOSDAC_FILE' | 'UPLOADED_MOSDAC_INSAT3DS' | 'SYNTHETIC_TEST_FIXTURE',
-    uploadPath?: string | null
-  ) => {
-    if (source === 'UPLOADED_MOSDAC_INSAT3DS' && !uploadPath && !uploadedProduct?.file_path) {
-      return;
-    }
-    setAnalyzing(true);
-    setErrorMessage(null);
-    try {
-      const payload: any = {
-        cyclone_id: cycloneId,
-        satellite_source: source,
-        crop_size_km: 500.0,
-      };
-      if (source === 'UPLOADED_MOSDAC_INSAT3DS') {
-        payload.satellite_file_path = uploadPath || uploadedProduct?.file_path;
-      }
-      const response = await apiClient.getUnifiedForecast(payload);
-      setUnifiedForecast(response);
-      setLastUpdated(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
-    } catch (err: any) {
-      console.error("Satellite analysis request failed:", err);
-      setErrorMessage(err.message || "Failed to execute satellite analysis");
-    } finally {
-      setAnalyzing(false);
-    }
-  };
+  }, [loadSatelliteAnalysis]);
 
   const handleCycloneChange = (id: string) => {
     setSelectedCycloneId(id);
@@ -154,9 +160,10 @@ export default function SatelliteAnalysisPage() {
       if (selectedCycloneId) {
         await loadSatelliteAnalysis(selectedCycloneId, 'UPLOADED_MOSDAC_INSAT3DS', res.file_path);
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Upload validation failed. Ensure file is a valid INSAT-3DS L1B Standard HDF5.";
       console.error("Upload failed:", err);
-      setUploadError(err.message || "Upload validation failed. Ensure file is a valid INSAT-3DS L1B Standard HDF5.");
+      setUploadError(msg);
     } finally {
       setUploading(false);
       // reset file input value so user can re-select same file if needed
@@ -260,6 +267,12 @@ export default function SatelliteAnalysisPage() {
       </div>
 
       {/* 2. UNIFIED SLIM CONTROLS BAR */}
+      {errorMessage && (
+        <div className="bg-rose-50 border border-rose-200 text-rose-800 px-3 py-2 rounded-lg text-xs flex items-center space-x-2">
+          <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
+          <span>{errorMessage}</span>
+        </div>
+      )}
       <div className="bg-white p-2.5 rounded-lg border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-2.5 text-xs">
         
         {/* Left: Target Cyclone Selector & Anchor */}
@@ -702,7 +715,9 @@ export default function SatelliteAnalysisPage() {
                   <span>Estimated Intensity</span>
                 </div>
                 <div className="text-sm font-bold text-slate-900">
-                  {intensityData?.maximum_sustained_wind_kmh ? `${Math.round(intensityData.maximum_sustained_wind_kmh)} km/h` : 'Pending'}
+                  {intensityData?.maximum_sustained_wind_kmh !== null && intensityData?.maximum_sustained_wind_kmh !== undefined
+                    ? `${Math.round(intensityData.maximum_sustained_wind_kmh)} km/h`
+                    : 'Unavailable'}
                 </div>
                 <div className="text-[9px] text-slate-500 truncate mt-0.5">
                   {intensityData?.classification || 'IMD Classification'}
@@ -715,7 +730,9 @@ export default function SatelliteAnalysisPage() {
                   <span>Rapid Intensification</span>
                 </div>
                 <div className="text-sm font-bold text-slate-900">
-                  {riData ? `${(riData.risk_probability * 100).toFixed(1)}%` : 'Pending'}
+                  {riData?.risk_probability !== null && riData?.risk_probability !== undefined
+                    ? `${(riData.risk_probability * 100).toFixed(1)}%`
+                    : 'Unavailable'}
                 </div>
                 <div className="text-[9px] text-slate-500 truncate mt-0.5">
                   {riData?.classification || '24h RI Forecast'}

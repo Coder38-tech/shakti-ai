@@ -1,19 +1,26 @@
 import os
 import torch
 import torch.nn as nn
-from typing import Dict, Any
+from typing import Dict, Any, List, Tuple
 from app.ml.base import BaseCycloneModel
 from app.core.exceptions import ModelNotTrainedException
+
+# Required operational forecast horizons mapped to 3-hourly LSTM output indices:
+# index 1 -> +6h, index 3 -> +12h, index 7 -> +24h, index 15 -> +48h
+REQUIRED_HORIZON_STEPS: Tuple[Tuple[int, int], ...] = (
+    (1, 6),
+    (3, 12),
+    (7, 24),
+    (15, 48),
+)
+
 
 class TrackPredictor(BaseCycloneModel):
     def __init__(self, input_size=4, hidden_size=128, num_layers=2):
         super().__init__()
-        # LSTM for sequence prediction (lat, lon) over time
+        # LSTM for sequence prediction (lat, lon) over 16 3-hourly future steps
         self.lstm = nn.LSTM(input_size, hidden_size, num_layers, batch_first=True)
-        # Outputs multiple timesteps (e.g., +3h, +6h, ..., +48h -> 16 steps)
-        # For simplicity in this demo class, outputting 2 values (lat, lon) for 1 future step, 
-        # actual implementation maps sequence to sequence.
-        self.fc = nn.Linear(hidden_size, 2 * 16) # 16 steps * 2 (lat/lon)
+        self.fc = nn.Linear(hidden_size, 2 * 16)  # 16 steps * 2 (lat/lon)
         
     def load(self, checkpoint_path: str = "models/track_predictor/best.pt") -> bool:
         if not os.path.isabs(checkpoint_path):
@@ -56,34 +63,48 @@ class TrackPredictor(BaseCycloneModel):
             self.load_error = str(e)
             return False
 
-    def validate_input(self, input_data: torch.Tensor) -> bool:
-        # Expect (Batch, Seq_Len, Features)
-        return isinstance(input_data, torch.Tensor) and input_data.dim() == 3
+    def validate_input(self, input_data: Any) -> bool:
+        """Validate input tensor matches trained LSTM contract (B, 8, 4) with finite float values."""
+        if not isinstance(input_data, torch.Tensor) or not input_data.is_floating_point():
+            return False
+        if input_data.dim() != 3:
+            return False
+        if input_data.size(0) < 1 or input_data.size(1) != 8 or input_data.size(2) != 4:
+            return False
+        return bool(torch.isfinite(input_data).all().item())
 
     def predict(self, input_data: torch.Tensor) -> Dict[str, Any]:
         if not self.is_loaded:
             raise ModelNotTrainedException(model_name="Track Prediction")
 
+        if not self.validate_input(input_data):
+            raise ValueError(
+                "Invalid track input tensor. Expected finite float tensor of shape (B, 8, 4)."
+            )
+
         input_data = input_data.to(self.device)
         with torch.no_grad():
             out, _ = self.lstm(input_data)
-            # Take last hidden state
             last_out = out[:, -1, :]
-            pred = self.fc(last_out) # Shape: (B, 32)
-            
+            pred = self.fc(last_out)  # Shape: (B, 32)
+
+        if not bool(torch.isfinite(pred).all().item()):
+            raise ValueError("TrackPredictor produced non-finite forecast output.")
+
         pred_flat = pred[0].cpu().numpy().tolist()
-        
-        # Format track points
-        track = []
-        for i in range(16):
+
+        # Internal 16-step trajectory (+3h to +48h) preserved; extract +6h, +12h, +24h, +48h
+        track: List[Dict[str, Any]] = []
+        for idx, lead_hours in REQUIRED_HORIZON_STEPS:
             track.append({
-                "forecast_hour": (i + 1) * 3,
-                "latitude": pred_flat[i*2],
-                "longitude": pred_flat[i*2 + 1]
+                "forecast_hour": lead_hours,
+                "latitude": pred_flat[idx * 2],
+                "longitude": pred_flat[idx * 2 + 1],
             })
-            
+
         return {
-            "forecast_track": track
+            "forecast_track": track,
+            "horizons_hours": [h for _, h in REQUIRED_HORIZON_STEPS],
         }
 
     def get_metadata(self) -> Dict[str, Any]:
@@ -91,5 +112,7 @@ class TrackPredictor(BaseCycloneModel):
             "name": "TrackForecasting-v1",
             "version": "1.0.0",
             "task": "TRACK",
+            "input_shape": [8, 4],
+            "horizons_hours": [6, 12, 24, 48],
             "device": str(self.device)
         }

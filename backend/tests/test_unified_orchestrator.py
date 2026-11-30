@@ -1,4 +1,4 @@
-﻿"""
+"""
 SHAKTI AI — Phase 4.7B Unified ML Orchestrator Integration Tests
 ================================================================
 Verifies:
@@ -65,7 +65,8 @@ def test_1_full_observations_unified_forecast():
 
     response = client.post("/api/v1/ml/forecast", json={
         "cyclone_id": c_id,
-        "current_timestamp": target_time
+        "current_timestamp": target_time,
+        "satellite_source": "SYNTHETIC_TEST_FIXTURE",
     })
     assert response.status_code == 200
     data = response.json()
@@ -84,7 +85,8 @@ def test_1_full_observations_unified_forecast():
     assert 0.0 <= data["rapid_intensification"]["risk_probability"] <= 1.0
 
     assert data["track_forecast"] is not None
-    assert len(data["track_forecast"]["forecast"]) == 16
+    assert len(data["track_forecast"]["forecast"]) == 4
+    assert [pt["lead_hours"] for pt in data["track_forecast"]["forecast"]] == [6, 12, 24, 48]
 
     assert data["provenance"]["center"] == "MODEL_PREDICTED_ANCHORED"
     assert data["provenance"]["intensity"] == "MODEL_PREDICTED"

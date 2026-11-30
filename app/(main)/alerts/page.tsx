@@ -94,48 +94,100 @@ export default function AlertsAndRiskPage() {
           setCyclone(existing);
         }
 
-        // Single unified forecast query providing RI, Track, and Intensity
-        const unified = await apiClient.getUnifiedForecast(selectedCycloneId).catch(() => null);
+        // Single unified forecast query providing RI, Track, and Intensity alongside backend metrics
+        const [unified, metricsData] = await Promise.all([
+          apiClient.getUnifiedForecast(selectedCycloneId).catch(() => null),
+          apiClient.getMetrics().catch(() => null),
+        ]);
+        const riMetrics = metricsData?.riDetails ?? null;
 
         if (unified) {
           // Adapt RI data from unified response
           const riResult = unified.rapid_intensification;
-          const prob = riResult ? Math.round(riResult.risk_probability * 100) : 0;
-          let calculatedRiskLevel: "Low" | "Moderate" | "High" | "Critical" = "Low";
-          if (prob >= 75) calculatedRiskLevel = "Critical";
-          else if (prob >= 50) calculatedRiskLevel = "High";
-          else if (prob >= 25) calculatedRiskLevel = "Moderate";
+          if (riResult && riResult.risk_probability !== null && riResult.risk_probability !== undefined) {
+            const prob = Math.round(riResult.risk_probability * 1000) / 10;
+            const rawProbPct =
+              riResult.raw_probability !== null && riResult.raw_probability !== undefined
+                ? Math.round(riResult.raw_probability * 1000) / 10
+                : null;
+            let calculatedRiskLevel: "Low" | "Moderate" | "High" | "Critical" = "Low";
+            if (prob >= 50) calculatedRiskLevel = "Critical";
+            else if (prob >= 20) calculatedRiskLevel = "High";
+            else if (riResult.is_ri_expected) calculatedRiskLevel = "Moderate";
 
-          setRiData({
-            cycloneId: selectedCycloneId,
-            riskLevel: calculatedRiskLevel,
-            probability: prob,
-            classification: riResult?.classification || (prob >= 50 ? "Rapid Intensification Expected" : "No Rapid Intensification Expected"),
-            leadTime: "24h",
-            thresholdDefinition: "≥30 knots increase in 24 hours (IMD/JTWC standard definition)",
-            signals: {
-              windSpeedChange: unified.intensity?.maximum_sustained_wind_kmh ? `${Math.round(unified.intensity.maximum_sustained_wind_kmh)} km/h` : "Observed baseline",
-              pressureTrend: unified.intensity?.central_pressure_hpa ? `${unified.intensity.central_pressure_hpa} hPa` : "Unavailable",
-              seaSurfaceTemp: "Environmental data: Not available",
-              oceanHeatContent: "Environmental data: Not available",
-              temporalSatelliteFeatures: "Satellite Feed: Not Connected (Awaiting MOSDAC/INSAT API Handshake)",
-            },
-            modelMetrics: {
-              precision: 0,
-              recall: 0,
-              evaluationDate: "Pending Calibration",
-              limitationNote: "Model confidence is uncalibrated. Output is for decision-support advisory only.",
-            },
-          });
+            setRiData({
+              cycloneId: selectedCycloneId,
+              isAvailable: true,
+              riskLevel: calculatedRiskLevel,
+              probability: prob,
+              rawProbability: rawProbPct,
+              calibratedProbability: prob,
+              decisionThreshold:
+                riResult.decision_threshold !== null && riResult.decision_threshold !== undefined
+                  ? Math.round(riResult.decision_threshold * 1000) / 10
+                  : null,
+              isExpected: riResult.is_ri_expected ?? null,
+              calibrationStatus: riResult.confidence_status || "PLATT_SCALED_VAL_SET",
+              classification: riResult.classification || (riResult.is_ri_expected ? "Rapid Intensification Expected" : "No Rapid Intensification"),
+              leadTime: `${riResult.lead_time_hours ?? 24}h`,
+              thresholdDefinition: "≥30 knots increase in 24 hours (IMD/JTWC standard definition)",
+              signals: {
+                windSpeedChange: unified.intensity?.maximum_sustained_wind_kmh ? `${Math.round(unified.intensity.maximum_sustained_wind_kmh)} km/h` : "Observed baseline",
+                pressureTrend: unified.intensity?.central_pressure_hpa ? `${unified.intensity.central_pressure_hpa} hPa` : "Unavailable",
+                seaSurfaceTemp: "Environmental data: Not available",
+                oceanHeatContent: "Environmental data: Not available",
+                temporalSatelliteFeatures: unified.provenance?.satellite ? `Satellite provenance: ${unified.provenance.satellite}` : "Unavailable",
+              },
+              modelMetrics: {
+                precision: riMetrics ? riMetrics.precision : null,
+                recall: riMetrics ? riMetrics.recall : null,
+                evaluationDate: riMetrics
+                  ? `Test Set Benchmark (Raw Classifier, N=${riMetrics.sampleCount})`
+                  : "Test benchmark metrics unavailable",
+                limitationNote: riResult.calibration_note || "Model confidence is uncalibrated. Output is for decision-support advisory only.",
+              },
+            });
+          } else {
+            setRiData({
+              cycloneId: selectedCycloneId,
+              isAvailable: false,
+              riskLevel: "Unavailable",
+              probability: null,
+              rawProbability: null,
+              calibratedProbability: null,
+              decisionThreshold: null,
+              isExpected: null,
+              calibrationStatus: "UNAVAILABLE",
+              classification: "RI Unavailable",
+              leadTime: "24h",
+              thresholdDefinition: "≥30 knots increase in 24 hours (IMD/JTWC standard definition)",
+              signals: {
+                windSpeedChange: existing?.windSpeed ? `${Math.round(existing.windSpeed)} km/h` : "Unavailable",
+                pressureTrend: existing?.pressure ? `${existing.pressure} hPa` : "Unavailable",
+                seaSurfaceTemp: "Environmental data: Not available",
+                oceanHeatContent: "Environmental data: Not available",
+                temporalSatelliteFeatures: unified.provenance?.satellite ? `Satellite provenance: ${unified.provenance.satellite}` : "Unavailable",
+              },
+              modelMetrics: {
+                precision: riMetrics ? riMetrics.precision : null,
+                recall: riMetrics ? riMetrics.recall : null,
+                evaluationDate: riMetrics
+                  ? `Test Set Benchmark (Raw Classifier, N=${riMetrics.sampleCount})`
+                  : "Test benchmark metrics unavailable",
+                limitationNote: "RI unavailable — observed wind speed missing.",
+              },
+            });
+          }
 
           // Adapt Track Forecast from unified response
           const isDemo = selectedCycloneId.includes("TEST") || selectedCycloneId.startsWith("BOB-01-2026");
           const points = (unified.track_forecast?.forecast || []).map((pt) => ({
             hour: pt.lead_hours,
+            forecastTimestamp: pt.forecast_timestamp,
             coordinates: { lat: Number(pt.latitude.toFixed(2)), lon: Number(pt.longitude.toFixed(2)) },
-            windSpeed: unified.intensity?.maximum_sustained_wind_kmh || (existing?.windSpeed ?? 65),
-            category: (unified.intensity?.classification as any) || (existing?.currentCategory ?? "Cyclonic Storm"),
-            uncertaintyRadius: Math.round(pt.lead_hours * 2500 + 15000),
+            windSpeed: null,
+            category: null,
+            uncertaintyRadius: null,
           }));
 
           setForecastData({
@@ -143,9 +195,9 @@ export default function AlertsAndRiskPage() {
             points,
             landfall: null,
             confidence: {
-              track: 0,
-              intensity: 0,
-              overall: 0,
+              track: null,
+              intensity: null,
+              overall: null,
             },
             isDemo: Boolean(isDemo),
             issuedAt: unified.track_forecast?.generated_at || unified.timestamp,

@@ -33,7 +33,7 @@ interface MapClientProps {
   historicalTrack?: [number, number][];
   predictedTrack?: [number, number][];
   predictedTracks?: [number, number][][];
-  forecastCones?: { lat: number; lon: number; radius: number; hour?: number }[];
+  forecastCones?: { lat: number; lon: number; radius: number | null; hour?: number }[];
   selectedTimePoint?: number | null;
   onCycloneSelect?: (id: string) => void;
 }
@@ -81,56 +81,38 @@ export default function MapClient({
         <Polyline positions={predictedTrack} color="#4f46e5" weight={3} dashArray="5, 5" />
       )}
 
-      {/* Explicit Uncertainty Cones */}
-      {forecastCones.length > 0 ? (
+      {/* Validated Forecast Points & Optional Uncertainty Cones (never draw fabricated mock circles) */}
+      {forecastCones.length > 0 &&
         forecastCones.map((cone, idx) => {
           const isSelected = selectedTimePoint === cone.hour;
           return (
             <Fragment key={`explicit-cone-${idx}`}>
-              <Circle 
-                center={[cone.lat, cone.lon]}
-                radius={cone.radius}
-                pathOptions={{ 
-                  color: isSelected ? '#2563eb' : '#4f46e5', 
-                  fillColor: isSelected ? '#3b82f6' : '#4f46e5', 
-                  fillOpacity: isSelected ? 0.3 : 0.1, 
-                  weight: isSelected ? 2 : 1, 
-                  dashArray: "2, 4" 
-                }}
-              />
+              {cone.radius !== null && cone.radius > 0 && (
+                <Circle
+                  center={[cone.lat, cone.lon]}
+                  radius={cone.radius}
+                  pathOptions={{
+                    color: isSelected ? '#2563eb' : '#4f46e5',
+                    fillColor: isSelected ? '#3b82f6' : '#4f46e5',
+                    fillOpacity: isSelected ? 0.3 : 0.1,
+                    weight: isSelected ? 2 : 1,
+                    dashArray: "2, 4",
+                  }}
+                />
+              )}
               {cone.hour !== undefined && cone.hour > 0 && (
-                <Marker 
+                <Marker
                   position={[cone.lat, cone.lon]}
                   icon={L.divIcon({
                     className: 'bg-white border-2 border-indigo-200 text-indigo-700 text-[10px] font-bold px-1.5 py-0.5 rounded shadow-sm whitespace-nowrap',
                     html: `+${cone.hour}h`,
-                    iconAnchor: [-10, 10], // Offset to not overlap the line
+                    iconAnchor: [-10, 10],
                   })}
                 />
               )}
             </Fragment>
           );
-        })
-      ) : (
-        /* Fallback Uncertainty Cone (Mock approximation using Circles on predicted track) */
-        predictedTracks ? predictedTracks.map((track, trackIdx) => (
-          track.map((pos, idx) => (
-            <Circle 
-              key={`cone-${trackIdx}-${idx}`}
-              center={pos}
-              radius={50000 + (idx * 20000)} // Cone gets wider
-              pathOptions={{ color: '#4f46e5', fillColor: '#4f46e5', fillOpacity: 0.1, weight: 0 }}
-            />
-          ))
-        )) : predictedTrack.map((pos, idx) => (
-          <Circle 
-            key={idx}
-            center={pos}
-            radius={50000 + (idx * 20000)} // Cone gets wider
-            pathOptions={{ color: '#4f46e5', fillColor: '#4f46e5', fillOpacity: 0.1, weight: 0 }}
-          />
-        ))
-      )}
+        })}
 
       {/* Render Active Cyclones */}
       {cyclones.map((cyclone) => (

@@ -325,11 +325,22 @@ def test_14_parser_invocation(temp_workspace):
     assert parse_res.provenance == "REAL_MOSDAC_INSAT3DS"
 
 
-def test_15_orchestrator_invocation_with_anchor(test_service, temp_workspace):
-    """Test 15: Pipeline successfully invokes Unified Orchestrator when database anchor exists."""
+def test_15_orchestrator_invocation_with_anchor(test_service, temp_workspace, monkeypatch):
+    """Test 15: Pipeline successfully invokes Unified Orchestrator when isolated database anchor exists."""
+    from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker
+    import app.services.ingestion_service as ing_mod
+
     async def _run():
-        # Ensure a test storm exists in database
-        async with AsyncSessionLocal() as db:
+        db_file = os.path.join(temp_workspace, "test_15_isolated.db")
+        iso_engine = create_async_engine(f"sqlite+aiosqlite:///{db_file}", echo=False)
+        IsoSession = async_sessionmaker(iso_engine, expire_on_commit=False)
+
+        async with iso_engine.begin() as conn:
+            await conn.run_sync(Base.metadata.create_all)
+
+        monkeypatch.setattr(ing_mod, "AsyncSessionLocal", IsoSession)
+
+        async with IsoSession() as db:
             storm = CycloneModel(
                 id="test-mosdac-cyclone-01",
                 name="TEST_MOSDAC_CYCLONE",
@@ -350,10 +361,7 @@ def test_15_orchestrator_invocation_with_anchor(test_service, temp_workspace):
             )
             db.add(storm)
             db.add(obs)
-            try:
-                await db.commit()
-            except Exception:
-                await db.rollback()
+            await db.commit()
 
         def mock_downloader(part_path, request):
             _create_synthetic_h5(part_path)
@@ -363,9 +371,10 @@ def test_15_orchestrator_invocation_with_anchor(test_service, temp_workspace):
             force_run=True,
             request_filename="3SIMG_ORCH_TEST.h5",
         )
-        if res["status"] == "processed":
-            assert "cyclone_id" in res
-            assert res["center_prediction"] is not None
+        await iso_engine.dispose()
+        assert res["status"] == "processed"
+        assert res["cyclone_id"] == "test-mosdac-cyclone-01"
+        assert res["center_prediction"] is not None
     run_async(_run())
 
 

@@ -5,18 +5,35 @@ from app.main import app
 client = TestClient(app)
 
 def test_ml_predict_center_with_prior_coordinates():
-    # Calling with valid prior coordinates
+    # Calling with valid prior coordinates and valid (4, 128, 128) satellite image
+    valid_image = [[[[0.5] * 128 for _ in range(128)] for _ in range(4)]][0]
     response = client.post("/api/v1/ml/predict/center", json={
         "latitude": 15.0,
         "longitude": 85.0,
-        "delta_time_hours": 3.0
+        "delta_time_hours": 3.0,
+        "image": valid_image,
     })
     assert response.status_code == 200
     data = response.json()
     assert data["source"] == "MODEL_PREDICTED_ANCHORED"
     assert data["status"] == "PREDICTED"
-    assert "latitude" in data and data["latitude"] is not None
-    assert "longitude" in data and data["longitude"] is not None
+    assert data["data_available"] is True
+    assert data["confidence"] is None
+    assert data["confidence_status"] == "UNCALIBRATED"
+
+
+def test_ml_predict_center_without_image_returns_unavailable():
+    response = client.post("/api/v1/ml/predict/center", json={
+        "latitude": 15.0,
+        "longitude": 85.0,
+        "delta_time_hours": 3.0,
+    })
+    assert response.status_code == 200
+    data = response.json()
+    assert data["status"] == "SATELLITE_UNAVAILABLE"
+    assert data["source"] == "IMAGE_NOT_PROVIDED"
+    assert data["data_available"] is False
+
 
 def test_ml_predict_center_fallback_when_no_anchor():
     # Calling without any prior coordinates or prior cyclone record

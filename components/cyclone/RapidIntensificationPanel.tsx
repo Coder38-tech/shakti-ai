@@ -1,5 +1,6 @@
 import { RIPrediction } from "@/types/cyclone";
-import { AlertTriangle, TrendingUp, ShieldAlert, CheckCircle, Info, Activity, Clock } from "lucide-react";
+import { formatMetricPercent } from "@/lib/format";
+import { AlertTriangle, ShieldAlert, CheckCircle, Activity, Clock } from "lucide-react";
 
 interface RIPanelProps {
   prediction: RIPrediction;
@@ -10,10 +11,13 @@ const RISK_COLORS: Record<string, { bg: string; text: string; icon: React.ReactN
   Moderate: { bg: "bg-yellow-100", text: "text-yellow-800", icon: <AlertTriangle className="w-5 h-5 text-yellow-600" /> },
   High: { bg: "bg-orange-100", text: "text-orange-800", icon: <ShieldAlert className="w-5 h-5 text-orange-600" /> },
   Critical: { bg: "bg-red-100", text: "text-red-800", icon: <AlertTriangle className="w-5 h-5 text-red-600 animate-pulse" /> },
+  Unavailable: { bg: "bg-slate-100", text: "text-slate-700", icon: <AlertTriangle className="w-5 h-5 text-slate-500" /> },
 };
 
 export function RapidIntensificationPanel({ prediction }: RIPanelProps) {
   const config = RISK_COLORS[prediction.riskLevel] || RISK_COLORS["Low"];
+  const calibratedProb = prediction.calibratedProbability ?? prediction.probability;
+  const probValue = calibratedProb ?? 0;
 
   return (
     <div className="bg-white rounded-lg border border-slate-200 shadow-sm overflow-hidden mt-6">
@@ -24,7 +28,7 @@ export function RapidIntensificationPanel({ prediction }: RIPanelProps) {
           <h3 className={`font-bold ml-2 ${config.text}`}>Rapid Intensification (RI) Analysis</h3>
         </div>
         <div className={`px-2.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-white/50 border border-white/50 ${config.text}`}>
-          {prediction.riskLevel} RISK
+          {prediction.riskLevel === "Unavailable" ? "UNAVAILABLE" : `${prediction.riskLevel} RISK`}
         </div>
       </div>
 
@@ -33,14 +37,40 @@ export function RapidIntensificationPanel({ prediction }: RIPanelProps) {
         <div className="space-y-4">
           <div className="bg-slate-50 p-4 rounded-lg border border-slate-100">
             <div className="flex justify-between items-baseline mb-2">
-              <span className="text-sm font-semibold text-slate-700">RI Probability</span>
-              <span className={`text-2xl font-black ${config.text}`}>{prediction.probability}%</span>
+              <span className="text-sm font-semibold text-slate-700">Calibrated RI Probability</span>
+              <span className={`text-2xl font-black ${config.text}`}>
+                {calibratedProb !== null && calibratedProb !== undefined ? `${calibratedProb}%` : "Unavailable"}
+              </span>
             </div>
             <div className="w-full bg-slate-200 rounded-full h-2">
-              <div 
-                className={`h-2 rounded-full ${prediction.probability >= 50 ? 'bg-red-500' : 'bg-blue-500'}`} 
-                style={{ width: `${prediction.probability}%` }}
+              <div
+                className={`h-2 rounded-full ${probValue >= 50 ? 'bg-red-500' : 'bg-blue-500'}`}
+                style={{ width: `${Math.min(100, probValue)}%` }}
               ></div>
+            </div>
+            <div className="grid grid-cols-2 gap-2 mt-3 pt-2.5 border-t border-slate-200/70 text-xs">
+              <div>
+                <div className="text-[10px] text-slate-500 uppercase">Raw Sigmoid Output</div>
+                <div className="font-semibold text-slate-800">
+                  {prediction.rawProbability !== null && prediction.rawProbability !== undefined
+                    ? `${prediction.rawProbability}%`
+                    : "Unavailable"}
+                </div>
+              </div>
+              <div>
+                <div className="text-[10px] text-slate-500 uppercase">Decision Threshold</div>
+                <div className="font-semibold text-slate-800">
+                  {prediction.decisionThreshold !== null && prediction.decisionThreshold !== undefined
+                    ? `${prediction.decisionThreshold}%`
+                    : "N/A"}
+                </div>
+              </div>
+              <div className="col-span-2">
+                <div className="text-[10px] text-slate-500 uppercase">Calibration Status</div>
+                <div className="font-mono text-[11px] text-slate-700">
+                  {prediction.calibrationStatus || "Unavailable"}
+                </div>
+              </div>
             </div>
             <p className="text-xs text-slate-500 mt-3 flex items-center">
               <Clock className="w-3.5 h-3.5 mr-1" /> Lead Time: <span className="font-semibold text-slate-700 ml-1">{prediction.leadTime}</span>
@@ -55,15 +85,22 @@ export function RapidIntensificationPanel({ prediction }: RIPanelProps) {
           </div>
 
           <div>
-            <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider mb-2 border-b border-slate-100 pb-1">Model Validation</h4>
+            <div className="flex items-center justify-between border-b border-slate-100 pb-1 mb-2">
+              <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider">Model Benchmark Metrics</h4>
+              <span className="text-[10px] text-slate-500">{prediction.modelMetrics.evaluationDate}</span>
+            </div>
             <div className="grid grid-cols-2 gap-2">
               <div className="bg-slate-50 p-2 rounded border border-slate-100">
                 <div className="text-[10px] text-slate-500 uppercase">Precision</div>
-                <div className="text-sm font-bold text-slate-800">{prediction.modelMetrics.precision > 0 ? `${prediction.modelMetrics.precision}%` : 'Uncalibrated'}</div>
+                <div className="text-sm font-bold text-slate-800">
+                  {formatMetricPercent(prediction.modelMetrics.precision)}
+                </div>
               </div>
               <div className="bg-slate-50 p-2 rounded border border-slate-100">
                 <div className="text-[10px] text-slate-500 uppercase">Recall</div>
-                <div className="text-sm font-bold text-slate-800">{prediction.modelMetrics.recall > 0 ? `${prediction.modelMetrics.recall}%` : 'Uncalibrated'}</div>
+                <div className="text-sm font-bold text-slate-800">
+                  {formatMetricPercent(prediction.modelMetrics.recall)}
+                </div>
               </div>
             </div>
             <p className="text-xs text-slate-500 mt-2 bg-slate-50 p-2 rounded italic">

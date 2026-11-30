@@ -1,3 +1,4 @@
+import math
 import os
 import torch
 import torch.nn as nn
@@ -122,18 +123,28 @@ class CenterDetector(BaseCycloneModel):
             return False
 
     def validate_input(self, input_data: torch.Tensor) -> bool:
-        if not isinstance(input_data, torch.Tensor):
+        if not isinstance(input_data, torch.Tensor) or not input_data.is_floating_point():
             return False
-        if input_data.dim() == 3 and input_data.size(0) == 4:
-            return True
-        return input_data.dim() == 4 and input_data.size(1) == 4
+        if input_data.dim() == 3:
+            if input_data.shape != (4, 128, 128):
+                return False
+        elif input_data.dim() == 4:
+            if input_data.size(0) < 1 or input_data.shape[1:] != (4, 128, 128):
+                return False
+        else:
+            return False
+        if not bool(torch.isfinite(input_data).all().item()):
+            return False
+        min_v = float(input_data.min().item())
+        max_v = float(input_data.max().item())
+        return min_v >= 0.0 and max_v <= 1.0
 
     def predict(self, input_data: torch.Tensor) -> Dict[str, Any]:
         if not self.is_loaded:
             raise ModelNotTrainedException(model_name="Center Detection")
         
         if not self.validate_input(input_data):
-            raise ValueError("Invalid input tensor shape. Expected (B, 4, H, W) or (4, H, W).")
+            raise ValueError("Invalid input tensor. Expected finite float tensor of shape (B, 4, 128, 128) or (4, 128, 128) in [0.0, 1.0].")
 
         if input_data.dim() == 3:
             input_data = input_data.unsqueeze(0)
@@ -152,7 +163,7 @@ class CenterDetector(BaseCycloneModel):
         return {
             "latitude": round(pred_lat, 4),
             "longitude": round(pred_lon, 4),
-            "confidence": 0.0 # Uncalibrated
+            "confidence": None
         }
 
     def get_metadata(self) -> Dict[str, Any]:
@@ -280,11 +291,50 @@ class AnchoredCenterDetector(BaseCycloneModel):
             self.load_error = str(e)
             return False
 
+    def validate_image_tensor(self, image_tensor: Any) -> bool:
+        """Validate satellite image tensor shape (B, 4, 128, 128), float dtype, finiteness, and [0, 1] bounds."""
+        if not isinstance(image_tensor, torch.Tensor) or not image_tensor.is_floating_point():
+            return False
+        if image_tensor.dim() == 3:
+            if image_tensor.shape != (4, 128, 128):
+                return False
+        elif image_tensor.dim() == 4:
+            if image_tensor.size(0) < 1 or image_tensor.shape[1:] != (4, 128, 128):
+                return False
+        else:
+            return False
+        if not bool(torch.isfinite(image_tensor).all().item()):
+            return False
+        min_v = float(image_tensor.min().item())
+        max_v = float(image_tensor.max().item())
+        return min_v >= 0.0 and max_v <= 1.0
+
     def validate_input(self, input_data: Any) -> bool:
-        if isinstance(input_data, tuple) and len(input_data) == 2:
+        if isinstance(input_data, dict):
+            img = input_data.get("image")
+            prev_lat = input_data.get("prev_lat")
+            prev_lon = input_data.get("prev_lon")
+            dt = input_data.get("delta_time_hours", 3.0)
+        elif isinstance(input_data, tuple) and len(input_data) == 2:
             img, prior = input_data
-            return isinstance(img, torch.Tensor) and isinstance(prior, torch.Tensor)
-        return False
+            if not isinstance(prior, torch.Tensor) or prior.dim() != 2 or prior.size(1) != 3 or not bool(torch.isfinite(prior).all().item()):
+                return False
+            return self.validate_image_tensor(img)
+        else:
+            return False
+
+        if not self.validate_image_tensor(img):
+            return False
+        if prev_lat is None or prev_lon is None or dt is None:
+            return False
+        return (
+            math.isfinite(prev_lat)
+            and math.isfinite(prev_lon)
+            and math.isfinite(dt)
+            and -90.0 <= prev_lat <= 90.0
+            and -180.0 <= prev_lon <= 180.0
+            and dt > 0.0
+        )
 
     def predict_displacement(
         self,
@@ -295,6 +345,22 @@ class AnchoredCenterDetector(BaseCycloneModel):
     ) -> Dict[str, Any]:
         if not self.is_loaded:
             raise ModelNotTrainedException(model_name="Anchored Center Detection")
+
+        if not self.validate_image_tensor(image_tensor):
+            raise ValueError(
+                "Invalid satellite image tensor. Expected finite float tensor of shape (1, 4, 128, 128) in [0.0, 1.0]."
+            )
+
+        if (
+            prev_lat is None
+            or prev_lon is None
+            or delta_time_hours is None
+            or not (math.isfinite(prev_lat) and math.isfinite(prev_lon) and math.isfinite(delta_time_hours))
+            or not (-90.0 <= prev_lat <= 90.0)
+            or not (-180.0 <= prev_lon <= 180.0)
+            or delta_time_hours <= 0.0
+        ):
+            raise ValueError("Invalid prior anchor coordinates or delta_time_hours.")
 
         if image_tensor.dim() == 3:
             image_tensor = image_tensor.unsqueeze(0)
@@ -314,6 +380,8 @@ class AnchoredCenterDetector(BaseCycloneModel):
         # De-normalize displacement: delta = output * 10.0
         pred_delta_lat = float(output[0][0]) * 10.0
         pred_delta_lon = float(output[0][1]) * 10.0
+        if not (math.isfinite(pred_delta_lat) and math.isfinite(pred_delta_lon)):
+            raise ValueError("AnchoredCenterDetector produced non-finite displacement output.")
 
         # Reconstruct geographic position
         pred_lat = prev_lat + pred_delta_lat
@@ -332,7 +400,7 @@ class AnchoredCenterDetector(BaseCycloneModel):
             "predicted_longitude": round(pred_lon, 4),
             "delta_latitude": round(pred_delta_lat, 4),
             "delta_longitude": round(pred_delta_lon, 4),
-            "confidence": 0.0
+            "confidence": None
         }
 
     def predict(self, input_data: Any) -> Dict[str, Any]:

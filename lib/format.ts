@@ -16,3 +16,15 @@ export function formatWindSpeed(
   const rounded = Math.round(num);
   return unit ? `${rounded} ${unit}` : `${rounded}`;
 }
+
+export function formatMetricPercent(
+  value: number | null | undefined,
+  digits: number = 1
+): string {
+  if (value === null || value === undefined || !Number.isFinite(value) || value < 0) {
+    return 'N/A';
+  }
+  // Fractional metrics in [0, 1] are scaled to percentages; existing percentages (> 1) are preserved.
+  const pct = value <= 1 ? value * 100 : value;
+  return `${pct.toFixed(digits)}%`;
+}

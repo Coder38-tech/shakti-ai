@@ -70,10 +70,12 @@ async def test_1_multiple_historical_observations():
         db.add_all([obs0, obs1, obs2])
         await db.commit()
 
-    # Request prediction at 06:00 (should pick obs1 at 03:00 as prior, dt = 3h)
+    # Request prediction at 06:00 with valid satellite image (should pick obs1 at 03:00 as prior, dt = 3h)
+    valid_image = [[[0.5] * 128 for _ in range(128)] for _ in range(4)]
     req_payload = {
         "cyclone_id": c_id,
-        "current_timestamp": "2026-05-10T06:00:00Z"
+        "current_timestamp": "2026-05-10T06:00:00Z",
+        "image": valid_image,
     }
     response = client.post("/api/v1/ml/predict/center", json=req_payload)
     assert response.status_code == 200
@@ -135,7 +137,8 @@ async def test_2_first_observation_fallback():
     assert data["status"] == "INITIAL_OBSERVATION_NO_ANCHOR"
     assert data["latitude"] is None
     assert data["longitude"] is None
-    assert data["confidence"] == 0.0
+    assert data["confidence"] is None
+    assert data["confidence_status"] == "UNCALIBRATED"
     assert "warnings" in data and len(data["warnings"]) > 0
 
 
@@ -190,11 +193,13 @@ async def test_4_dateline_wrapping():
     TEST 4: Antimeridian / Dateline crossing case.
     Verifies that longitude values wrap cleanly in [-180, +180] when near +/-180 deg.
     """
+    valid_image = [[[0.5] * 128 for _ in range(128)] for _ in range(4)]
     # Test manual prior invocation near +179.8 deg
     req_payload = {
         "latitude": 15.0,
         "longitude": 179.8,
-        "delta_time_hours": 3.0
+        "delta_time_hours": 3.0,
+        "image": valid_image,
     }
     response = client.post("/api/v1/ml/predict/center", json=req_payload)
     assert response.status_code == 200
@@ -206,7 +211,8 @@ async def test_4_dateline_wrapping():
     req_payload_neg = {
         "latitude": 15.0,
         "longitude": -179.8,
-        "delta_time_hours": 3.0
+        "delta_time_hours": 3.0,
+        "image": valid_image,
     }
     response_neg = client.post("/api/v1/ml/predict/center", json=req_payload_neg)
     assert response_neg.status_code == 200
@@ -248,15 +254,16 @@ async def test_6_large_time_gap_metadata_and_warnings():
     TEST 6: Extended observation gaps (>12h, >24h).
     Verifies dt is computed accurately and appropriate operational warning flags are raised.
     """
+    valid_image = [[[0.5] * 128 for _ in range(128)] for _ in range(4)]
     # 15 hour gap
-    res_15h = client.post("/api/v1/ml/predict/center", json={"latitude": 20.0, "longitude": 70.0, "delta_time_hours": 15.0})
+    res_15h = client.post("/api/v1/ml/predict/center", json={"latitude": 20.0, "longitude": 70.0, "delta_time_hours": 15.0, "image": valid_image})
     assert res_15h.status_code == 200
     data_15h = res_15h.json()
     assert data_15h["delta_time_hours"] == 15.0
     assert any("exceeds 12h" in w for w in data_15h.get("warnings", []))
 
     # 30 hour gap
-    res_30h = client.post("/api/v1/ml/predict/center", json={"latitude": 20.0, "longitude": 70.0, "delta_time_hours": 30.0})
+    res_30h = client.post("/api/v1/ml/predict/center", json={"latitude": 20.0, "longitude": 70.0, "delta_time_hours": 30.0, "image": valid_image})
     assert res_30h.status_code == 200
     data_30h = res_30h.json()
     assert data_30h["delta_time_hours"] == 30.0
